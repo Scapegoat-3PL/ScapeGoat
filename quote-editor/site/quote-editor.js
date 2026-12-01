@@ -41,15 +41,6 @@ function render(){
  const wrap=$("sections");wrap.replaceChildren();
  if(!quote){wrap.append(el("p","sub","No rate card loaded. Open an authorized link or add ?demo=1 to the URL for a synthetic demonstration."));return}
  const p=preview(quote);
- let modeled=null;
- try {modeled=renderQuoteDocument(quote,rev);}catch(error){console.warn("Quote preview needs validation:",error.message)}
- const peq=Number(quote.current_payload.section_1_static?.storage_pallet_equivalent)||0;
- const operational=modeled?.monthlyOperational;
- const customMonth=modeled?.monthlyOther??0;
- const customOnce=modeled?.oneTime??0;
- $("achieved").textContent=operational!==undefined&&peq>0?fmt(Math.round(operational/peq*100)/100):"Not projected";
- $("monthly").textContent=operational!==undefined?fmt(operational+customMonth):"Not projected";
- $("oneTime").textContent=fmt(customOnce);
  const issues=pricingIssues(quote);
  $("forecast").textContent=issues.join(" · ");
  for(const section of SECTIONS){
