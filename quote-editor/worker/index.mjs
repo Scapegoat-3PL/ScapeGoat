@@ -81,6 +81,18 @@ export default {async fetch(req,env){
   const id=match[1],link=await authorization(env,id,req);if(!link)return json({error:"Invalid or expired edit link"},401,allowed);
   const quotes=await db(env,"GET","sg_opportunity_rate_quotes","select=quote_id,hwk_id,warehouse_id,revision,status,baseline_payload,draft_payload,updated_at,created_at,finalized_at,final_html&quote_id=eq."+id+"&limit=1");
   const stored=quotes?.[0];if(!stored)return json({error:"Quote not found"},404,allowed);
+  // Read-only delivery receipt, scoped to this authorized quote and its exact revision.
+  if(match[2]==="/deliver"&&req.method==="GET"){
+   const channel=url.searchParams.get("channel");
+   if(!["customer","sales","manager"].includes(channel))return json({error:"Choose a delivery method."},422,allowed);
+   const revision=url.searchParams.get("revision");
+   if(revision!==String(stored.revision))return json({error:"Revision conflict"},409,allowed);
+   if(stored.status!=="finalized")return json({delivery:null},200,allowed);
+   const rows=await db(env,"GET","sg_opportunity_rate_quote_deliveries",
+     "select=delivery_id,status,recipient_email,cc_email,requested_at,sent_at,provider_message_id&quote_id=eq."+id+"&revision=eq."+stored.revision+"&channel=eq."+channel+"&limit=1");
+   const d=rows?.[0];
+   return json({delivery:d?{delivery_id:d.delivery_id,status:d.status,recipient_email:d.recipient_email,cc_email:d.cc_email,requested_at:d.requested_at,sent_at:d.sent_at,provider_confirmed:!!d.provider_message_id}:null},200,allowed);
+  }
   // Contact destinations are derived from verified source records only.
   let recipientStatus=null;
   if(env.ENABLE_EMAIL_DELIVERY==="true"){
