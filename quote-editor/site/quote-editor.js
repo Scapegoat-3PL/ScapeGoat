@@ -18,7 +18,8 @@ function lineView(r){
  if(r.assumption)desc.append(el("small","",r.assumption));
  if(quote.manual_overrides[r.section+":"+r.field_name])desc.append(el("span","tag","NEGOTIATED RATE"));
  if(r.custom)desc.append(el("span","tag","CUSTOM ITEM"));
- wrapper.append(desc,el("span","sub",r.billing_unit||"Per service"));
+ const unit=el("span","sub line-unit",r.billing_unit||"Per service");
+ wrapper.append(desc,unit);
  const input=el("input");input.type="number";input.min="0";input.step=".01";input.value=r.cost;input.disabled=busy||quote.status!=="draft";
  input.setAttribute("aria-label","Rate for "+(r.display_label||r.field_name));
  input.addEventListener("change",()=>{try{staged({type:"edit_rate",section:r.section,field_name:r.field_name,rate:input.value},changeRate(quote,r.section,r.field_name,input.value),"Only this rate changed; no RPP redistribution.");}catch(e){notice(e.message);render()}});
@@ -27,8 +28,12 @@ function lineView(r){
  q.title=r.quantity_source==="opportunity"?"Forecast supplied by this opportunity. Editing it may affect related quantities.":"Forecast is optional: leave blank for As needed. No estimated revenue is added without a quantity.";
  q.addEventListener("change",()=>{if(q.value===""){notice("Forecast quantity is optional. Leave missing volumes As needed; no forecast is invented. Previously supplied source volumes are preserved.");return}
  try{staged({type:"edit_quantity",section:r.section,field_name:r.field_name,quantity:q.value},changeQuantity(quote,r.section,r.field_name,q.value),"Forecast quantity updated for this opportunity. Related service volumes may also change.");}catch(e){notice(e.message);render()}}); 
- wrapper.append(input,q,el("strong","money",r.value===null?"—":fmt(r.value)));
- const buttons=el("div");const custom=Boolean(r.custom),overridden=Boolean(quote.manual_overrides[r.section+":"+r.field_name]);
+ input.inputMode="decimal";q.inputMode="decimal";
+ const rateField=el("label","line-field line-rate");rateField.append(el("span","mobile-field-label","Rate ($)"),input);
+ const qtyField=el("label","line-field line-qty");qtyField.append(el("span","mobile-field-label","Forecast qty"),q);
+ const total=el("div","line-total");total.append(el("span","mobile-field-label","Est. line value"),el("strong","money",r.value===null?"—":fmt(r.value)));
+ wrapper.append(rateField,qtyField,total);
+ const buttons=el("div","line-actions");const custom=Boolean(r.custom),overridden=Boolean(quote.manual_overrides[r.section+":"+r.field_name]);
  if(custom||overridden){const b=el("button","alt",custom?"Remove":"Reset");b.type="button";b.disabled=busy||quote.status!=="draft";b.style.padding="5px 8px";b.style.fontSize="12px";b.addEventListener("click",()=>{try{if(custom)staged({type:"remove_line",id:r.field_name},removeLine(quote,r.field_name),"Custom charge removed.");else staged({type:"reset_rate",section:r.section,field_name:r.field_name},resetRate(quote,r.section,r.field_name),"Generated rate restored.");}catch(e){notice(e.message)}});buttons.append(b)}
  wrapper.append(buttons);return wrapper;
 }
