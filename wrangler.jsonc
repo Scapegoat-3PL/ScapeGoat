@@ -3,9 +3,9 @@
   "compatibility_date": "2026-11-18",
   "main": "./quote-editor/worker/site-router.mjs",
   "vars": {
-    "EDITOR_ORIGIN": "https://scapegoatquoteeditor.sean-0a8.workers.dev",
+    "EDITOR_ORIGIN": "https://rates.scapegoat3plwarehouserates.com",
     "ENABLE_FINALIZATION": "false",
-    "EDITOR_COMPAT_ORIGINS": "https://rates.scapegoat3plwarehouserates.com"
+    "EDITOR_COMPAT_ORIGINS": "https://scapegoatquoteeditor.sean-0a8.workers.dev"
   },
   "assets": {
     "directory": "./quote-editor/site",
