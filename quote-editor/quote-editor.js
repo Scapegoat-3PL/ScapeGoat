@@ -1,6 +1,6 @@
 import {SECTIONS,newDraft,changeRate,resetRate,addLine,removeLine,targetRpp,preview,changeQuantity,pricingIssues,getForecastQuantity} from "./quote-editor-core.mjs";
 import {renderExistingN5Proposal} from "./n5-proposal-renderer.mjs";
-import {renderQuoteDocument} from "./quote-release.mjs";
+import {renderQuoteDocument,cleanCustomerRateCardHtml} from "./quote-release.mjs";
 import {repriceQuote} from "./n3-reprice.mjs";
 import {createRateCardPdf,pdfFilename,acceptanceUrl} from "./site/pdf-rate-card.mjs";
 const $=id=>document.getElementById(id),sectionLabels={section_2_inbound_rows:"Inbound",section_3_storage_rows:"Storage",section_4_outbound_rows:"Outbound",section_5_misc_rows:"Miscellaneous / VAS"};
@@ -126,7 +126,7 @@ $("reload").addEventListener("click",()=>{if(changes.length&&!confirm("Discard u
 function openRateCardPreview(){
  if(!quote||busy)return;
  try{
-  const output=quote.status==="finalized"&&savedFinalHtml?{html_body:savedFinalHtml}:renderQuoteDocument(quote,rev);
+  const output=quote.status==="finalized"&&savedFinalHtml?{html_body:cleanCustomerRateCardHtml(savedFinalHtml)}:renderQuoteDocument(quote,rev);
   if(!output||typeof output.html_body!=="string")throw Error("N5 returned no proposal");
   // The ORIGINAL N5 template includes a live 'Let's Move Forward' webhook.
   // Remove all actions in the preview ONLY; do not change N5's layout.

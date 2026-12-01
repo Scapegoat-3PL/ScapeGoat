@@ -1,13 +1,26 @@
 /**
  * Shared presentation contract for browser preview and server-side finalized HTML.
- * The N5 template is preserved, while quote-specific timestamps and a transparent
- * forecast summary are added outside its original revenue calculations.
+ * Customer-facing N5 layout stays clean; timestamps and forecast totals remain internal.
  */
 import {renderExistingN5Proposal} from "./n5-proposal-renderer.mjs";
 import {SECTIONS,pricingIssues} from "./quote-editor-core.mjs";
-const dollars=n=>"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
-const escape=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
-const zone=d=>new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",timeZoneName:"short",year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(new Date(d));
+export function cleanCustomerRateCardHtml(html){
+ const metadata=/<div style="margin-top:10px;font:700 11px Arial,sans-serif;color:#475569;line-height:1\.7">(?:FINALIZED RATE CARD|DRAFT PREVIEW — NOT ISSUED) · Revision [\s\S]*?<\/div>/g;
+ const summaryStart='<div style="margin-bottom:45px;border-left:6px solid #FF4B01;padding:14px;background:#ffffff;border-top:2px solid #1A202C;border-right:2px solid #1A202C;border-bottom:2px solid #1A202C">';
+ const summaryTitle='<h2 style="margin:0 0 12px;font-size:14px;text-transform:uppercase;letter-spacing:1.5px;color:#1A202C">Projected Charges &amp; Quote Summary</h2>';
+ let result=String(html).replace(metadata,"");
+ const start=result.indexOf(summaryStart+summaryTitle);
+ if(start!==-1){
+  const divs=/<div\b[^>]*>|<\/div\s*>/gi;
+  divs.lastIndex=start;
+  let depth=0,m;
+  while((m=divs.exec(result))){
+   if(/^<\//.test(m[0]))depth--;else depth++;
+   if(depth===0){result=result.slice(0,start)+result.slice(divs.lastIndex);break;}
+  }
+ }
+ return result;
+}
 export function quotePayload(d){
  const payload=structuredClone(d.current_payload);
  payload.section_1_static??={};
@@ -41,27 +54,7 @@ export function renderQuoteDocument(d,revision,{issuedAt=null,disableActions=tru
  const rpp=rppDenom>0?Math.round(monthlyOperational/rppDenom*100)/100:null;
  const generatedAt=d.generated_at||d.baseline_payload?.generated_at||new Date().toISOString();
  const stamp=issuedAt||null;
- const title=stamp?"FINALIZED RATE CARD":"DRAFT PREVIEW — NOT ISSUED";
- const metadata='<div style="margin-top:10px;font:700 11px Arial,sans-serif;color:#475569;line-height:1.7">'
-   +escape(title)+' · Revision '+escape(revision)+'<br>Generated: '+escape(zone(generatedAt))
-   +(stamp?'<br>Finalized: '+escape(zone(stamp))+'<br>Valid through: '+escape(zone(new Date(Date.parse(stamp)+30*86400000).toISOString())):"")
-   +'</div>';
- let html=original.html_body.replace(/(REF ID:[\s\S]*?<\/div>)/, "$1"+metadata);
- if(html===original.html_body)throw Error("Could not locate N5 proposal reference header");
- const projection=fees.length?'<div style="margin-top:14px;font-size:12px">'+fees.map(f=>'<div style="padding:6px 0;border-bottom:1px solid #ddd">'
-   +escape(f.name)+' · '+escape(f.billing_unit)+' · '+escape(f.frequency)+' · '+dollars(f.rate)
-   +(f.quantity===null?' · forecast not supplied':' × '+escape(f.quantity)+' = '+dollars(f.rate*f.quantity))+'</div>').join("")+'</div>':"";
- const summary='<div style="margin-bottom:45px;border-left:6px solid #FF4B01;padding:14px;background:#ffffff;border-top:2px solid #1A202C;border-right:2px solid #1A202C;border-bottom:2px solid #1A202C">'
-   +'<h2 style="margin:0 0 12px;font-size:14px;text-transform:uppercase;letter-spacing:1.5px;color:#1A202C">Projected Charges &amp; Quote Summary</h2>'
-   +'<p style="font-size:12px">Modeled monthly inbound, storage &amp; outbound: <strong>'+dollars(monthlyOperational)+'</strong></p>'
-   +'<p style="font-size:12px">Additional custom monthly / event fees: <strong>'+dollars(monthlyOther)+'</strong></p>'
-   +'<p style="font-size:14px"><strong>Projected monthly subtotal: '+dollars(monthlyOperational+monthlyOther)+'</strong></p>'
-   +'<p style="font-size:12px">One-time custom charges: <strong>'+dollars(oneTime)+'</strong></p>'
-   +'<p style="font-size:11px;color:#475569">As-needed service rates and contractual minimums are not automatically added to monthly forecast revenue unless modeled. Operational RPP excludes administrative and custom charges.</p>'
-   +projection+'</div>';
- const guardrail="\n        <div\n            style=\"\n                margin-top:55px;";
- if(!html.includes(guardrail))throw Error("Could not locate N5 proposal guardrail section");
- html=html.replace(guardrail,"\n        "+summary+guardrail);
+ let html=cleanCustomerRateCardHtml(original.html_body);
  if(disableActions){
   // N5 includes a LIVE 'Let's Move Forward' webhook. It must be unusable in
   // an unsent preview or staging presentation to avoid accidental CRM writes.

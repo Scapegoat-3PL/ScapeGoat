@@ -94,8 +94,8 @@ test("finalize locks and timestamps a reconciled presentation without sending em
  assert.equal(final.status,"finalized");
  assert.equal(final.revision,2);
  assert.ok(final.finalized_at);
- assert.match(final.final_html,/FINALIZED RATE CARD/);
- assert.match(final.final_html,/Projected Charges/);
+ assert.doesNotMatch(final.final_html,/FINALIZED RATE CARD|Valid through:|Projected Charges/);
+ assert.match(final.final_html,/Inbound Operations/);
  assert.match(final.final_html,/href="https:\/\/seanskin\.app\.n8n\.cloud\/webhook\/bf36f171-cfe7-4262-a74c-52afac05c668\?hwk_id=/);
  assert.equal(final.draft.reconciled_totals.operational,5080);
  const retry=await worker.fetch(request("/api/quotes/"+created.quote_id+"/finalize","POST",{expected_revision:2,delivery_method:"presentation"},bearer),enabled);
@@ -200,7 +200,7 @@ test("server finalizes a quote even when optional BOL and pallet-out volumes are
  const final=await response.json();
  assert.equal(final.status,"finalized");
  assert.equal(final.revision,2);
- assert.match(final.final_html,/FINALIZED RATE CARD/);
+ assert.doesNotMatch(final.final_html,/FINALIZED RATE CARD|Valid through:|Projected Charges/);
  assert.doesNotMatch(final.final_html,/EDIT RATE CARD/);
  const forecast=final.draft.reconciled_totals;
  assert.ok(Number.isFinite(forecast.operational));

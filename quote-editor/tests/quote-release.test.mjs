@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newDraft,changeRate,changeQuantity,addLine} from "../quote-editor-core.mjs";
-import {renderQuoteDocument} from "../quote-release.mjs";
+import {renderQuoteDocument,cleanCustomerRateCardHtml} from "../quote-release.mjs";
 const baseline=()=>({
  section_1_static:{Hwk_Id:"HWK-TEST",selected_warehouse_name:"Example Warehouse",Warehouse_rpp:50,storage_pallet_equivalent:100},
  section_2_inbound:{inbound_type:"Floor-loaded",has_pallet_in:false,has_container_unload:true,container_avg_inbound_qty_per_month:2,container_avg_qty_per_inbound:500,Master_Carton_In:0.68,inbound_container_min:850},
@@ -14,13 +14,13 @@ const baseline=()=>({
  section_5_misc_rows:[]
 });
 const draft=()=>newDraft({quote_id:"TEST",hwk_id:"HWK-TEST",warehouse_id:"TEST",baseline_payload:baseline()});
-test("final proposal includes issue timestamp and no active n8n acceptance action",()=>{
+test("final proposal omits internal summary and metadata while retaining the issue timestamp internally",()=>{
  const issuedAt="2026-11-18T20:20:00.000Z";
  const doc=renderQuoteDocument(draft(),2,{issuedAt,disableActions:true});
- assert.match(doc.html_body,/FINALIZED RATE CARD/);
- assert.match(doc.html_body,/Finalized:/);
- assert.match(doc.html_body,/Valid through:/);
- assert.match(doc.html_body,/Projected Charges/);
+ assert.doesNotMatch(doc.html_body,/FINALIZED RATE CARD|Finalized:|Valid through:|Projected Charges|Projected monthly subtotal/);
+ assert.equal(doc.issuedAt,issuedAt);
+ assert.match(doc.html_body,/Inbound Operations/);
+ assert.match(doc.html_body,/Validity: Official Quote valid for 30 days/);
  assert.doesNotMatch(doc.html_body,/<a\s+href=/);
  assert.equal(doc.monthlyOperational,5080);
  assert.equal(doc.projectedRpp,50.8);
@@ -32,14 +32,14 @@ test("BOL forecast change updates N5 operational volume and subtotal",()=>{
  assert.equal(doc.projectedRpp,48.04);
  assert.match(doc.html_body,/8 shipments/);
 });
-test("new monthly custom charge appears in N5 table and transparent summary",()=>{
+test("new monthly custom charge appears in N5 table but projection stays internal",()=>{
  let q=addLine(draft(),{id:"custom_inspection",section:"section_5_misc_rows",description:"Inspection",rate:25,unit:"pallet",frequency:"recurring",quantity:50});
  const doc=renderQuoteDocument(q,2);
  assert.equal(doc.monthlyOperational,5080);
  assert.equal(doc.monthlyOther,1250);
  assert.equal(doc.monthlyTotal,6330);
  assert.match(doc.html_body,/INSPECTION/);
- assert.match(doc.html_body,/6,330\.00/);
+ assert.doesNotMatch(doc.html_body,/Projected Charges|Projected monthly subtotal/);
 });
 test("negotiated rate cut changes N5 figures without redistributing other sections",()=>{
  const q=changeRate(draft(),"section_2_inbound_rows","inbound_container_min",750);
@@ -47,4 +47,10 @@ test("negotiated rate cut changes N5 figures without redistributing other sectio
  assert.equal(doc.monthlyOperational,4880);
  assert.match(doc.html_body,/\$750\.00 minimum applies/);
  assert.match(doc.html_body,/Storage &amp; Inventory/);
+});
+
+test("legacy finalized HTML removes only the two generated blocks including nested custom forecasts",()=>{
+ const raw="<div>REF ID: HWK-TEST</div><div style=\"margin-top:10px;font:700 11px Arial,sans-serif;color:#475569;line-height:1.7\">FINALIZED RATE CARD · Revision 2<br>Generated: Nov 30<br>Finalized: Dec 1<br>Valid through: Dec 31</div><div style=\"margin-bottom:45px;border-left:6px solid #FF4B01;padding:14px;background:#ffffff;border-top:2px solid #1A202C;border-right:2px solid #1A202C;border-bottom:2px solid #1A202C\"><h2 style=\"margin:0 0 12px;font-size:14px;text-transform:uppercase;letter-spacing:1.5px;color:#1A202C\">Projected Charges &amp; Quote Summary</h2><p>Subtotal</p><div><div>Nested custom projection</div></div></div><div>Validity: Official Quote valid for 30 days</div>";
+ assert.equal(cleanCustomerRateCardHtml(raw),"<div>REF ID: HWK-TEST</div><div>Validity: Official Quote valid for 30 days</div>");
+ assert.equal(cleanCustomerRateCardHtml(cleanCustomerRateCardHtml(raw)),cleanCustomerRateCardHtml(raw));
 });
