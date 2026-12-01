@@ -27,7 +27,11 @@ globalThis.fetch=async(rawUrl,options={})=>{
  if(table==="sg_opportunity_rate_quotes"){
   if(method==="POST"){quotes.set(body.quote_id,{...body,updated_at:new Date().toISOString()});return new Response(null,{status:201})}
   const id=url.searchParams.get("quote_id")?.replace("eq.","");
-  if(method==="GET")return Response.json(quotes.get(id)?[quotes.get(id)]:[]);
+  if(method==="GET"){
+   const parentId=url.searchParams.get("draft_payload->>reopened_from_quote_id")?.replace("eq.","");
+   if(parentId)return Response.json([...quotes.values()].filter(q=>q.status==="draft"&&q.draft_payload.reopened_from_quote_id===parentId&&q.hwk_id===url.searchParams.get("hwk_id")?.replace("eq.","")&&q.warehouse_id===url.searchParams.get("warehouse_id")?.replace("eq.","")));
+   return Response.json(quotes.get(id)?[quotes.get(id)]:[]);
+  }
   if(method==="PATCH"){
    const saved=quotes.get(id),rev=Number(url.searchParams.get("revision")?.replace("eq.",""));
    if(!saved||saved.revision!==rev)return Response.json([]);
@@ -202,4 +206,26 @@ test("server finalizes a quote even when optional BOL and pallet-out volumes are
  assert.ok(Number.isFinite(forecast.operational));
  // Neither unforecasted optional service is assigned a made-up quantity.
  assert.ok(final.draft.current_payload.section_4_outbound.PalletOut==null);
+});
+
+test("finalized quote reopens in separate editable revision with fresh scoped link, preserving prior issue",async()=>{
+ const createdResponse=await worker.fetch(request("/api/internal/quotes","POST",{hwk_id:"HWK-REOPEN",warehouse_id:warehouseId,baseline_payload:initial},{"x-internal-api-key":env.INTERNAL_API_KEY}),env);
+ assert.equal(createdResponse.status,201);const created=await createdResponse.json();
+ const bearer={authorization:"Bearer "+new URL(created.edit_url).hash.replace("#access_token=","")};
+ const old=quotes.get(created.quote_id);
+ // Simulate an immutable finalized snapshot; no production data or delivery.
+ old.status="finalized";old.revision=2;old.finalized_at="2026-12-01T18:00:00Z";old.final_html="<html>Finalized</html>";old.draft_payload.status="finalized";old.draft_payload.finalized_at=old.finalized_at;old.draft_payload.issued_revision=2;
+ const route="/api/quotes/"+created.quote_id+"/revise";
+ assert.equal((await worker.fetch(request(route,"POST",{expected_revision:2}),env)).status,401);
+ assert.equal((await worker.fetch(request(route,"POST",{expected_revision:1},bearer),env)).status,409);
+ let res=await worker.fetch(request(route,"POST",{expected_revision:2},bearer),env);
+ assert.equal(res.status,201);const revised=await res.json();assert.notEqual(revised.quote_id,created.quote_id);assert.equal(revised.revision,3);
+ const nextBearer={authorization:"Bearer "+new URL(revised.edit_url).hash.replace("#access_token=","")};
+ assert.equal((await worker.fetch(request("/api/quotes/"+revised.quote_id,"GET",null,bearer),env)).status,401);
+ res=await worker.fetch(request("/api/quotes/"+revised.quote_id,"GET",null,nextBearer),env);assert.equal(res.status,200);
+ const next=await res.json();assert.equal(next.draft.status,"draft");assert.equal(next.draft.finalized_at,null);assert.equal(next.draft.requested_target_rpp,50);assert.equal(next.draft.current_payload.section_2_inbound_rows[0].cost,850);
+ res=await worker.fetch(request("/api/quotes/"+revised.quote_id,"PATCH",{expected_revision:3,operations:[{type:"edit_rate",section:"section_2_inbound_rows",field_name:"inbound_container_min",rate:750}]},nextBearer),env);
+ assert.equal(res.status,200);assert.equal((await res.json()).draft.current_payload.section_2_inbound_rows[0].cost,750);
+ res=await worker.fetch(request(route,"POST",{expected_revision:2},bearer),env);assert.equal(res.status,201);assert.equal((await res.json()).quote_id,revised.quote_id);
+ assert.equal(old.status,"finalized");assert.equal(old.revision,2);assert.equal(old.draft_payload.current_payload.section_2_inbound_rows[0].cost,850);assert.equal(outbox.filter(d=>d.quote_id===revised.quote_id).length,0);
 });

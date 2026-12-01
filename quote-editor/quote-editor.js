@@ -29,13 +29,16 @@ function lineView(r){
  try{staged({type:"edit_quantity",section:r.section,field_name:r.field_name,quantity:q.value},changeQuantity(quote,r.section,r.field_name,q.value),"Forecast quantity updated for this opportunity. Related service volumes may also change.");}catch(e){notice(e.message);render()}}); 
  wrapper.append(input,q,el("strong","money",r.value===null?"—":fmt(r.value)));
  const buttons=el("div");const custom=Boolean(r.custom),overridden=Boolean(quote.manual_overrides[r.section+":"+r.field_name]);
- if(custom||overridden){const b=el("button","alt",custom?"Remove":"Reset");b.type="button";b.style.padding="5px 8px";b.style.fontSize="12px";b.addEventListener("click",()=>{try{if(custom)staged({type:"remove_line",id:r.field_name},removeLine(quote,r.field_name),"Custom charge removed.");else staged({type:"reset_rate",section:r.section,field_name:r.field_name},resetRate(quote,r.section,r.field_name),"Generated rate restored.");}catch(e){notice(e.message)}});buttons.append(b)}
+ if(custom||overridden){const b=el("button","alt",custom?"Remove":"Reset");b.type="button";b.disabled=busy||quote.status!=="draft";b.style.padding="5px 8px";b.style.fontSize="12px";b.addEventListener("click",()=>{try{if(custom)staged({type:"remove_line",id:r.field_name},removeLine(quote,r.field_name),"Custom charge removed.");else staged({type:"reset_rate",section:r.section,field_name:r.field_name},resetRate(quote,r.section,r.field_name),"Generated rate restored.");}catch(e){notice(e.message)}});buttons.append(b)}
  wrapper.append(buttons);return wrapper;
 }
 function render(){
  $("title").textContent=quote?.hwk_id||"SECURE RATE CARD";
  $("target").value=quote?.requested_target_rpp??"";
- $("target").disabled=!quote||busy||quote.status!=="draft";$("add").disabled=!quote||busy||quote.status!=="draft";
+ const editable=!!quote&&!busy&&quote.status==="draft";
+ $("target").disabled=!editable;$("add").disabled=!editable;$("recalculate").disabled=!editable;
+ $("finalizedBanner").hidden=quote?.status!=="finalized";
+ $("revise").disabled=busy||!quote||quote.status!=="finalized";
  $("reload").disabled=busy||mode==="locked";
  $("preview").disabled=!quote||busy;
  updateRecipientDelivery();
@@ -97,13 +100,26 @@ $("rppForm").addEventListener("submit",async e=>{
  }catch(err){notice("RPP recalculation failed: "+err.message+". Existing negotiated rates were not lost.")}
  busy=false;render();
 });
-$("add").addEventListener("click",()=>$("addDialog").showModal());
+$("add").addEventListener("click",()=>{if(quote?.status==="draft"&&!busy)$("addDialog").showModal()});
 $("cancel").addEventListener("click",()=>$("addDialog").close());
 $("addForm").addEventListener("submit",e=>{
  e.preventDefault();if(!quote||busy)return;
  const section={inbound:SECTIONS[0],storage:SECTIONS[1],outbound:SECTIONS[2],misc:SECTIONS[3]}[$("category").value];
  const op={type:"add_line",id:"custom_"+crypto.randomUUID().replaceAll("-",""),section,description:$("name").value,unit:$("unit").value,rate:$("rate").value,quantity:$("quantity").value===""?null:Number($("quantity").value),frequency:$("frequency").value,assumption:$("assumption").value};
  try{staged(op,addLine(quote,op),"Custom charge added only to this opportunity.");e.currentTarget.reset();$("addDialog").close()}catch(err){notice(err.message)}
+});
+$("revise").addEventListener("click",async()=>{
+ if(!quote||busy||quote.status!=="finalized")return;
+ if(mode==="demo"){quote={...quote,status:"draft",revision:rev+1,finalized_at:null};delete quote.issued_revision;rev++;savedFinalHtml=null;notice("");render();return;}
+ if(mode!=="live")return;
+ busy=true;render();
+ try{
+  const result=await api("/api/quotes/"+encodeURIComponent(quoteId)+"/revise","POST",{expected_revision:rev});
+  const next=new URL(result.edit_url,location.origin);
+  if(next.origin!==location.origin||!uuid.test(next.searchParams.get("quote_id")||""))throw Error("Invalid draft link");
+  location.replace(next.href);return;
+ }catch(e){notice("Could not open draft: "+e.message)}
+ busy=false;render();
 });
 $("reload").addEventListener("click",()=>{if(changes.length&&!confirm("Discard unsaved changes?"))return;if(mode==="demo")location.reload();else load()});
 

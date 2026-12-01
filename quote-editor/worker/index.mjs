@@ -76,10 +76,10 @@ export default {async fetch(req,env){
    const link=env.EDITOR_ORIGIN+"/?quote_id="+encodeURIComponent(id)+"#access_token="+encodeURIComponent(access);
    return json({quote_id:id,edit_url:link,expires_at:expires},201,allowed);
   }
-  const match=/^\/api\/quotes\/([0-9a-f-]{36})(\/finalize|\/deliver|\/reprice)?$/i.exec(url.pathname);
+  const match=/^\/api\/quotes\/([0-9a-f-]{36})(\/finalize|\/deliver|\/reprice|\/revise)?$/i.exec(url.pathname);
   if(!match||!UUID.test(match[1]))return json({error:"Not found"},404,allowed);
   const id=match[1],link=await authorization(env,id,req);if(!link)return json({error:"Invalid or expired edit link"},401,allowed);
-  const quotes=await db(env,"GET","sg_opportunity_rate_quotes","select=quote_id,hwk_id,warehouse_id,revision,status,draft_payload,updated_at,created_at,finalized_at,final_html&quote_id=eq."+id+"&limit=1");
+  const quotes=await db(env,"GET","sg_opportunity_rate_quotes","select=quote_id,hwk_id,warehouse_id,revision,status,baseline_payload,draft_payload,updated_at,created_at,finalized_at,final_html&quote_id=eq."+id+"&limit=1");
   const stored=quotes?.[0];if(!stored)return json({error:"Quote not found"},404,allowed);
   // Contact destinations are derived from verified source records only.
   let recipientStatus=null;
@@ -88,6 +88,26 @@ export default {async fetch(req,env){
    catch(_err){recipientStatus=null}
   }
   const output=q=>({quote_id:q.quote_id,hwk_id:q.hwk_id,revision:q.revision,status:q.status,draft:q.draft_payload,created_at:q.created_at,updated_at:q.updated_at,finalized_at:q.finalized_at,delivery_enabled:env.ENABLE_EMAIL_DELIVERY==="true",delivery_recipients:recipientStatus?.verified===true?recipientStatus:null,delivery_reasons:null,...(q.status==="finalized"?{final_html:q.final_html}:{})});
+  if(match[2]==="/revise"){
+   if(req.method!=="POST")return json({error:"Method not allowed"},405,allowed);
+   const requestBody=await bodyJson(req);
+   if(stored.status!=="finalized"||requestBody.expected_revision!==stored.revision)
+     return json({error:"Only the current finalized revision can be reopened"},409,allowed);
+   // The source remains immutable. Reuse an existing editable copy of this exact source if one exists.
+   const existing=await db(env,"GET","sg_opportunity_rate_quotes","select=quote_id,hwk_id,warehouse_id,revision,status&hwk_id=eq."+encodeURIComponent(stored.hwk_id)+"&warehouse_id=eq."+stored.warehouse_id+"&status=eq.draft&draft_payload->>reopened_from_quote_id=eq."+id+"&order=created_at.desc&limit=1");
+   let next=existing?.find(q=>q.status==="draft"&&q.hwk_id===stored.hwk_id&&q.warehouse_id===stored.warehouse_id);
+   if(!next){
+    const nextId=crypto.randomUUID(),nextRevision=stored.revision+1;
+    const draft=structuredClone(stored.draft_payload);
+    Object.assign(draft,{quote_id:nextId,status:"draft",revision:nextRevision,finalized_at:null,reopened_from_quote_id:id,reopened_from_revision:stored.revision});
+    delete draft.issued_revision;
+    await db(env,"POST","sg_opportunity_rate_quotes","",{quote_id:nextId,hwk_id:stored.hwk_id,warehouse_id:stored.warehouse_id,revision:nextRevision,status:"draft",baseline_payload:stored.baseline_payload||draft.baseline_payload,draft_payload:draft,editor_source:"revise:"+id+":"+stored.revision},"return=minimal");
+    next={quote_id:nextId,revision:nextRevision};
+   }
+   const access=token(),expires=link.expires_at;
+   await db(env,"POST","sg_opportunity_rate_quote_links","",{quote_id:next.quote_id,token_hash:await sha(access),expires_at:expires},"return=minimal");
+   return json({quote_id:next.quote_id,revision:next.revision,status:"draft",edit_url:env.EDITOR_ORIGIN+"/?quote_id="+encodeURIComponent(next.quote_id)+"#access_token="+encodeURIComponent(access)},201,allowed);
+  }
   if(match[2]==="/reprice"){
    if(req.method!=="POST")return json({error:"Method not allowed"},405,allowed);
    if(stored.status!=="draft")return json({error:"Only drafts may be repriced"},409,allowed);

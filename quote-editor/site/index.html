@@ -55,9 +55,10 @@ button{font-size:14px;padding:8px 12px;box-shadow:none;border-radius:0}
 @media(max-width:500px){header{gap:8px}header .row{gap:5px;flex-wrap:nowrap}header button{font-size:12px;padding:7px}header h1{font-size:19px;overflow-wrap:anywhere} }
 </style></head><body><main>
 <header><h1 id="title">SECURE RATE CARD</h1><div class="row"><button id="reload" class="alt">Reload</button><button id="add" class="orange">+ Add Line Item</button></div></header>
+<div id="finalizedBanner" class="notice" hidden><div class="row spread"><strong>Finalized rate card — read-only</strong><button type="button" id="revise" class="orange">Edit Rate Card</button></div></div>
 <div class="notice" id="notice" role="status" aria-live="polite">Open your secure link to edit a quote. For a synthetic, browser-only demonstration, open this page with ?demo=1.</div>
 <div class="panel accent"><div class="row spread"><div><h2 style="margin:0">Target RPP</h2></div>
-<form id="rppForm" class="row"><label><span>Target $ / PEQ</span><input id="target" class="rpp-input" required min=".01" step=".01" type="number"></label><button type="submit">Recalculate Target RPP</button></form></div></div>
+<form id="rppForm" class="row"><label><span>Target $ / PEQ</span><input id="target" class="rpp-input" required min=".01" step=".01" type="number"></label><button id="recalculate" type="submit">Recalculate Target RPP</button></form></div></div>
 <div class="panel"><div id="sections"></div><p class="sub" id="forecast" role="status"></p></div>
 <div class="panel delivery-panel">
  <h2 id="deliveryHeading">Send this to who?</h2>

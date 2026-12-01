@@ -31,3 +31,5 @@ test("branded panel shadows, orange add button and restored safe bottom preview"
  assert.ok(handler.includes('$("preview").addEventListener("click",openRateCardPreview)'));
  assert.doesNotMatch(handler,/await api\(|\/deliver|\/finalize/);
 });
+
+test("finalized cards display an explicit edit action; draft controls are unlocked",()=>{assert.match(html,/id="finalizedBanner"[^>]*hidden/);assert.match(html,/id="revise"[^>]*>Edit Rate Card/);assert.ok(browser.includes('quote.status==="draft"'));assert.ok(browser.includes('"/revise","POST",{expected_revision:rev}'));assert.ok(browser.includes('$("target").disabled=!editable'));assert.ok(browser.includes('input.disabled=busy||quote.status!=="draft"'));});
