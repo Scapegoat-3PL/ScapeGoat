@@ -53,7 +53,9 @@ function checkBaseline(payload){
  if(JSON.stringify(payload).length>150000)throw Error("Payload too large");
 }
 export default {async fetch(req,env){
- const url=new URL(req.url),origin=req.headers.get("origin")||"",allowed=origin===env.EDITOR_ORIGIN?origin:"";
+ const url=new URL(req.url),origin=req.headers.get("origin")||"";
+ const origins=new Set([env.EDITOR_ORIGIN,...String(env.EDITOR_COMPAT_ORIGINS||"").split(",").map(s=>s.trim()).filter(Boolean)]);
+ const allowed=origins.has(origin)?origin:"";
  if(origin&&!allowed)return json({error:"Origin denied"},403);
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:{"access-control-allow-origin":allowed,"access-control-allow-methods":"GET,POST,PATCH,OPTIONS","access-control-allow-headers":"Authorization, Content-Type, X-Internal-API-Key","access-control-max-age":"600","vary":"Origin"}});
  if(!env.SUPABASE_URL||!env.SUPABASE_SERVICE_ROLE_KEY||!env.INTERNAL_API_KEY||!env.EDITOR_ORIGIN)return json({error:"Not configured"},503,allowed);
@@ -118,7 +120,7 @@ export default {async fetch(req,env){
    }
    const access=token(),expires=link.expires_at;
    await db(env,"POST","sg_opportunity_rate_quote_links","",{quote_id:next.quote_id,token_hash:await sha(access),expires_at:expires},"return=minimal");
-   return json({quote_id:next.quote_id,revision:next.revision,status:"draft",edit_url:env.EDITOR_ORIGIN+"/?quote_id="+encodeURIComponent(next.quote_id)+"#access_token="+encodeURIComponent(access)},201,allowed);
+   return json({quote_id:next.quote_id,revision:next.revision,status:"draft",edit_url:(allowed||env.EDITOR_ORIGIN)+"/?quote_id="+encodeURIComponent(next.quote_id)+"#access_token="+encodeURIComponent(access)},201,allowed);
   }
   if(match[2]==="/reprice"){
    if(req.method!=="POST")return json({error:"Method not allowed"},405,allowed);
