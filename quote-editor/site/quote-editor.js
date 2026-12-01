@@ -71,7 +71,7 @@ function repricingMessage(r){
  const target=fmt(r.target_rpp), actual=fmt(r.achieved_rpp);
  return r.status==="achieved"
   ? "Rates updated. Your revenue per pallet is now "+actual+"."
-  : "We couldn't reach your target of "+target+" per pallet. With the current locked rates and limits on rate adjustments, we reached "+actual+" per pallet. Adjust your target or review your locked rates before finalizing the rate card.";
+  : "We couldn't reach your target of "+target+" per pallet. Adjust your target or review your locked rates before finalizing the rate card.";
 }
 $("rppForm").addEventListener("submit",async e=>{
  e.preventDefault();
