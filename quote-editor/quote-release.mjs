@@ -1,6 +1,6 @@
 /**
  * Shared presentation contract for browser preview and server-side finalized HTML.
- * Customer-facing N5 layout stays clean; timestamps and forecast totals remain internal.
+ * Customer-facing N5 layout shows issue and validity dates; revision and forecasts remain internal.
  */
 import {renderExistingN5Proposal} from "./n5-proposal-renderer.mjs";
 import {SECTIONS,pricingIssues} from "./quote-editor-core.mjs";
@@ -20,6 +20,14 @@ export function cleanCustomerRateCardHtml(html){
   }
  }
  return result;
+}
+export function addCustomerQuoteDates(html,issuedAt){
+ let result=cleanCustomerRateCardHtml(html).replace(/<div data-sg-quote-dates="1"[^>]*>[\s\S]*?<\/div>/g,"");
+ const issued=new Date(issuedAt);
+ if(!Number.isFinite(issued.getTime()))return result;
+ const format=d=>new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",timeZoneName:"short",year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(d);
+ const dates='<div data-sg-quote-dates="1" style="margin-top:10px;font:700 11px Arial,sans-serif;color:#475569;line-height:1.7">Generated: '+format(issued)+'<br>Valid through: '+format(new Date(issued.getTime()+30*86400000))+'</div>';
+ return result.replace(/(REF ID:[^<]*<\/div>)/,(_match,ref)=>ref+dates);
 }
 export function quotePayload(d){
  const payload=structuredClone(d.current_payload);
@@ -54,7 +62,7 @@ export function renderQuoteDocument(d,revision,{issuedAt=null,disableActions=tru
  const rpp=rppDenom>0?Math.round(monthlyOperational/rppDenom*100)/100:null;
  const generatedAt=d.generated_at||d.baseline_payload?.generated_at||new Date().toISOString();
  const stamp=issuedAt||null;
- let html=cleanCustomerRateCardHtml(original.html_body);
+ let html=addCustomerQuoteDates(original.html_body,stamp||d.finalized_at||new Date().toISOString());
  if(disableActions){
   // N5 includes a LIVE 'Let's Move Forward' webhook. It must be unusable in
   // an unsent preview or staging presentation to avoid accidental CRM writes.
