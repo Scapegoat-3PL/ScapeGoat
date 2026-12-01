@@ -37,15 +37,40 @@ dialog{border:3px solid var(--ink);box-shadow:8px 8px var(--ink);width:min(560px
 .actions{display:flex;gap:12px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
 @media(max-width:790px){.metrics{grid-template-columns:1fr}.line-head{display:none}.line{grid-template-columns:1fr 1fr 1fr}.line .desc{grid-column:1/-1}}
 @media(max-width:500px){.panel{padding:13px}.line{grid-template-columns:1fr 1fr}.line .desc{grid-column:1/-1}.form-grid{grid-template-columns:1fr}.wide{grid-column:1}}
+
+body{background:#f6f5f2;background-image:none}
+main{padding:16px 16px 30px}
+header{border-bottom:1px solid #cbd5e1;padding:8px 0 12px;margin-bottom:16px;flex-wrap:nowrap}
+h1{font-size:clamp(20px,3.6vw,34px)}
+h2{font-size:20px}
+.panel{border:1px solid #cbd5e1;box-shadow:none;padding:16px;margin-bottom:16px}
+.panel.accent{border-left:3px solid var(--orange)}
+button{font-size:14px;padding:8px 12px;box-shadow:none;border-radius:3px}
+.metric{border:1px solid #cbd5e1;padding:12px}.metric-value{font-size:26px}.metrics{gap:10px;margin-bottom:16px}
+.notice{margin:10px 0;padding:9px 12px}.notice:empty{display:none}
+.delivery-panel h2{margin:0 0 10px;text-transform:none}
+.delivery-label{max-width:500px}.actions{margin-top:12px}
+#forecast:empty{display:none}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:500px){header{gap:8px}header .row{gap:5px;flex-wrap:nowrap}header button{font-size:12px;padding:7px}header h1{font-size:19px;overflow-wrap:anywhere} .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.metric{padding:8px}.metric-label{font-size:10px}.metric-value{font-size:18px;overflow-wrap:anywhere}}
 </style></head><body><main>
-<header><div class="brand">SCAPE<b>GOAT</b>.OS</div><div class="status" id="mode">SECURE QUOTE EDITOR</div></header>
-<div class="heading"><div><div class="eyebrow">OPPORTUNITY RATE CARD</div><h1 id="title">SECURE RATE CARD</h1><div class="sub" id="revision">Use the unique editing link in your quote email</div><div class="sub" id="timeInfo"></div></div><div class="row"><button id="reload" class="alt" hidden>Reload</button><button id="preview" class="orange">Preview Revised Rate Card</button><button id="add">+ Add line item</button></div></div>
+<header><h1 id="title">SECURE RATE CARD</h1><div class="row"><button id="reload" class="alt">Reload</button><button id="add">+ Add Line Item</button></div></header>
 <div class="notice" id="notice" role="status" aria-live="polite">Open your secure link to edit a quote. For a synthetic, browser-only demonstration, open this page with ?demo=1.</div>
-<div class="panel accent"><div class="row spread"><div><h2 style="margin:0">Target RPP</h2><p class="sub">Changing Target RPP runs N3 to rebalance eligible rates immediately. Manually negotiated lines remain locked; the 30% downward guardrail applies.</p></div>
+<div class="panel accent"><div class="row spread"><div><h2 style="margin:0">Target RPP</h2></div>
 <form id="rppForm" class="row"><label><span>Target $ / PEQ</span><input id="target" class="rpp-input" required min=".01" step=".01" type="number"></label><button type="submit">Recalculate Target RPP</button></form></div></div>
 <div class="metrics"><div class="metric"><div class="metric-label">Projected RPP ($/PEQ)</div><div class="metric-value" id="achieved">—</div></div><div class="metric"><div class="metric-label">Modeled Monthly Revenue</div><div class="metric-value" id="monthly">—</div></div><div class="metric"><div class="metric-label">One-time charges</div><div class="metric-value" id="oneTime">—</div></div></div>
-<div class="panel"><div id="sections"></div><div class="row spread"><span class="sub" id="forecast"></span><div class="row"><button id="save" class="orange" disabled>Save revised draft</button><button id="publish" class="orange" disabled>Finalize Rate Card</button></div></div>
-<div class="warning"><strong>Development gate:</strong> Finalizing locks a dated quote revision. Enter any valid email to finalize and send via Aria from a private quote link. In this public demo you can prepare an addressed email draft. N3 recalculates Target RPP, and every send requires confirmation.</div></div>
+<div class="panel"><div id="sections"></div><p class="sub" id="forecast" role="status"></p></div>
+<div class="panel delivery-panel">
+ <h2 id="deliveryHeading">Send this to who?</h2>
+ <label class="delivery-label"><span class="sr-only">Delivery method</span><select id="deliveryMethod" aria-labelledby="deliveryHeading">
+  <option value="customer">Email Rate Card to Client</option>
+  <option value="sales">Email to Sales</option>
+  <option value="manager">Email to Manager</option>
+  <option value="presentation">Download .PDF</option>
+ </select></label>
+ <p id="deliveryWarning" class="sub" role="status" hidden></p>
+ <div class="actions"><button id="confirmFinalize" class="orange" disabled>Finalize &amp; Send Rate Card</button></div>
+</div>
 <dialog id="addDialog"><h2>Add custom charge</h2><form id="addForm"><div class="form-grid">
 <label class="wide"><span>Service description</span><input id="name" maxlength="150" required placeholder="Custom inspection"></label>
 <label><span>Category</span><select id="category"><option value="inbound">Inbound</option><option value="storage">Storage</option><option value="outbound">Outbound</option><option value="misc" selected>Miscellaneous / VAS</option></select></label>
@@ -55,25 +80,6 @@ dialog{border:3px solid var(--ink);box-shadow:8px 8px var(--ink);width:min(560px
 <label><span>Forecast quantity (optional)</span><input id="quantity" type="number" min="0" step=".01"></label>
 <label class="wide"><span>Assumptions</span><textarea id="assumption" rows="2"></textarea></label></div>
 <div class="actions"><button type="button" id="cancel" class="alt">Cancel</button><button type="submit" class="orange">Add line</button></div></form></dialog>
-<dialog id="previewDialog" aria-label="Revised rate card preview">
- <div class="row spread"><div><h2 style="margin:0">Revised Rate Card Preview</h2><div class="sub">Original N5 email layout · draft preview only</div></div><button type="button" id="closePreview" class="alt">Close Preview</button></div>
- <div id="previewDetails" role="status">Client-facing layout shown below. Sending and acceptance actions are disabled.</div>
- <iframe id="previewFrame" title="Scapegoat original proposal HTML preview" sandbox="" referrerpolicy="no-referrer"></iframe>
- </dialog>
-<dialog id="finalizeDialog" aria-label="Finalize and deliver rate card">
- <h2>Finalize Rate Card</h2><div class="sub" id="finalizeSummary"></div>
- <p class="sub">Finalizing records a dated revision. Choose how you will present it.</p>
- <div class="form-grid">
-  <label class="wide"><span>Delivery method</span><select id="deliveryMethod">
-   <option value="presentation">Download PDF / present on screen share</option>
-   <option value="customer">Email directly to customer via Aria</option>
-   <option value="warehouse">Email to warehouse via Aria</option>
-  </select></label>
-  <label class="wide" id="recipientLabel" hidden><span id="recipientName">Recipient email (editable)</span><input id="recipient" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="name@company.com" aria-describedby="deliveryWarning"></label>
- </div>
- <div class="warning" id="deliveryWarning">Enter any valid email. An Aria delivery from a private quote link requires your confirmation and is recorded. The public demo downloads a PDF for presentation or an addressed email draft.</div>
- <div class="actions"><button type="button" id="cancelFinalize" class="alt">Cancel</button><button type="button" id="openPresentation" class="alt" hidden>Open for Screen Share</button><button type="button" id="confirmFinalize" class="orange">Finalize &amp; Download PDF</button></div>
- </dialog>
- <script src="./vendor/jspdf.umd.min.js"></script>
+ <script src="./site/vendor/jspdf.umd.min.js"></script>
  <script type="module" src="./quote-editor.js"></script>
 </main></body></html>

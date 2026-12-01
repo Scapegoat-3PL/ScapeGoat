@@ -11,7 +11,7 @@ const apiOrigin=location.origin; // Cloudflare Worker routes /api/* on this same
 let quote=null,rev=null,changes=[],busy=false,mode="locked",quoteId="",token="",savedFinalHtml=null,deliveryEnabled=false,verifiedRecipients=null,deliveryReasons=null;
 const stamp=when=>when?new Intl.DateTimeFormat("en-US",{year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/Los_Angeles",timeZoneName:"short"}).format(new Date(when)):"Not recorded";
 function notice(t,good=false){$("notice").textContent=t;$("notice").className="notice"+(good?" good":"")}
-function staged(op,next,msg){quote=next;changes.push(op);notice(msg);render()}
+function staged(op,next,msg){quote=next;changes.push(op);notice("");render()}
 function lineView(r){
  const wrapper=el("div","line");const desc=el("div","desc");
  desc.append(el("strong","",r.display_label||r.field_name.replaceAll("_"," ")));
@@ -33,17 +33,11 @@ function lineView(r){
  wrapper.append(buttons);return wrapper;
 }
 function render(){
- $("mode").textContent=mode==="demo"?"LOCAL DEMO · NO SERVER":quote?.status==="finalized"?"FINALIZED · LOCKED":"SECURE EDITOR · DRAFT";
  $("title").textContent=quote?.hwk_id||"SECURE RATE CARD";
- $("revision").textContent=quote?"Revision "+rev+" · "+changes.length+" unsaved change(s)":"Open from your quote email";
- $("timeInfo").textContent=quote?"Generated "+stamp(quote.generated_at||quote.baseline_payload?.generated_at||quote.baseline_payload?.section_1_static?.generated_at)+" · "+(quote.finalized_at?"Finalized "+stamp(quote.finalized_at):"Draft"):"";
  $("target").value=quote?.requested_target_rpp??"";
  $("target").disabled=!quote||busy||quote.status!=="draft";$("add").disabled=!quote||busy||quote.status!=="draft";
- $("preview").disabled=!quote||busy;
- $("save").disabled=mode!=="live"||!quote||busy||quote.status!=="draft"||changes.length===0;
- $("reload").hidden=mode!=="live";
- $("publish").textContent=quote?.status==="finalized"?"Deliver / Download Final Rate Card":"Finalize Rate Card";
- $("publish").disabled=!quote||busy||quote.status!=="draft"&&quote.status!=="finalized"||(quote.status==="draft"&&((changes.length>0&&mode==="live")||pricingIssues(quote).length>0));
+ $("reload").disabled=busy||mode==="locked";
+ updateRecipientDelivery();
  const wrap=$("sections");wrap.replaceChildren();
  if(!quote){wrap.append(el("p","sub","No rate card loaded. Open an authorized link or add ?demo=1 to the URL for a synthetic demonstration."));return}
  const p=preview(quote);
@@ -57,9 +51,7 @@ function render(){
  $("monthly").textContent=operational!==undefined?fmt(operational+customMonth):"Not projected";
  $("oneTime").textContent=fmt(customOnce);
  const issues=pricingIssues(quote);
- $("forecast").textContent=issues.length?issues.join(" · "):quote.reprice_result
- ? "N3 target "+fmt(quote.reprice_result.target_rpp)+" / PEQ · Achieved "+fmt(quote.reprice_result.achieved_rpp)+" / PEQ · Recalculated "+stamp(quote.reprice_result.calculated_at)
- : "Forecasts are independent and optional by service. B2B carton picks do not imply pallet-out shipments or BOLs. Unforecasted inbound, storage, outbound, or VAS stays As needed and does not inflate projected revenue. Custom charges remain separate from RPP.";
+ $("forecast").textContent=issues.join(" · ");
  for(const section of SECTIONS){
  const box=el("section","rates"),heading=el("h2","",sectionLabels[section]);box.append(heading);
  const head=el("div","line line-head");
@@ -75,10 +67,10 @@ async function api(path,method="GET",body=null){
 }
 async function load(){
  if(mode!=="live")return;busy=true;render();notice("Loading secure quote...");
- try{const result=await api("/api/quotes/"+encodeURIComponent(quoteId));quote=result.draft;rev=result.revision;savedFinalHtml=result.final_html||null;deliveryEnabled=result.delivery_enabled===true;verifiedRecipients=result.delivery_recipients||null;deliveryReasons=result.delivery_reasons||null;changes=[];notice("Quote loaded. All edits are limited to this opportunity.",true)}
+ try{const result=await api("/api/quotes/"+encodeURIComponent(quoteId));quote=result.draft;rev=result.revision;savedFinalHtml=result.final_html||null;deliveryEnabled=result.delivery_enabled===true;verifiedRecipients=result.delivery_recipients||null;deliveryReasons=result.delivery_reasons||null;changes=[];notice("")}
  catch(e){quote=null;notice("Unable to load: "+e.message)}
  busy=false;render();
- if(query.get("intent")==="finalize"&&quote?.status==="draft"&&pricingIssues(quote).length===0){$("publish").click()}
+ if(query.get("intent")==="finalize"&&quote?.status==="draft")$("deliveryMethod").scrollIntoView({block:"center"});
 }
 $("rppForm").addEventListener("submit",async e=>{
  e.preventDefault();
@@ -121,63 +113,7 @@ $("addForm").addEventListener("submit",e=>{
  const op={type:"add_line",id:"custom_"+crypto.randomUUID().replaceAll("-",""),section,description:$("name").value,unit:$("unit").value,rate:$("rate").value,quantity:$("quantity").value===""?null:Number($("quantity").value),frequency:$("frequency").value,assumption:$("assumption").value};
  try{staged(op,addLine(quote,op),"Custom charge added only to this opportunity.");e.currentTarget.reset();$("addDialog").close()}catch(err){notice(err.message)}
 });
-$("reload").addEventListener("click",()=>{if(changes.length&&!confirm("Discard unsaved changes?"))return;load()});
-$("save").addEventListener("click",async()=>{
- if(mode!=="live"||busy||!changes.length)return;
- busy=true;render();notice("Saving revised draft...");
- try{const result=await api("/api/quotes/"+quoteId,"PATCH",{expected_revision:rev,operations:changes});quote=result.draft;rev=result.revision;changes=[];notice("Revision saved. No customer email was sent.",true)}
- catch(e){notice("Save failed: "+e.message+". Keep this tab open; your changes are not saved.")}
- busy=false;render();
-});
-
-function proposalPayload(draft){
- const payload=structuredClone(draft.current_payload);
- payload.section_1_static=payload.section_1_static||{};
- payload.section_1_static.Hwk_Id=payload.section_1_static.Hwk_Id||draft.hwk_id;
- // N5 prints field_name for the service title. Preserve custom internal IDs in
- // the editor database but use the human-readable title for the N5 presentation.
- for(const section of SECTIONS){
-  payload[section]=(payload[section]||[]).map(row=>{
-   if(!row.custom)return row;
-   const cadence={per_event:"Per event",recurring:"Monthly recurring",one_time:"One-time"};
-   const billing=row.billing_unit?"Per "+row.billing_unit:"";
-   const details=[billing,cadence[row.billing_frequency]||"",row.assumption||""].filter(Boolean).join(" · ");
-   return {...row,field_name:row.display_label||row.field_name,assumption:details};
-  });
- }
- return payload;
-}
-function openRateCardPreview(){
- if(!quote||busy)return;
- try{
-  const output=renderQuoteDocument(quote,rev);
-  if(!output||typeof output.html_body!=="string")throw Error("N5 returned no proposal");
-  // The ORIGINAL N5 template includes a live 'Let's Move Forward' webhook.
-  // Remove all actions in the preview ONLY; do not change N5's layout.
-  const doc=new DOMParser().parseFromString(output.html_body,"text/html");
-  doc.querySelectorAll("script,form").forEach(node=>node.remove());
-  doc.querySelectorAll("a").forEach(node=>{
-   node.removeAttribute("href");node.style.pointerEvents="none";
-   node.setAttribute("title","Disabled in quote preview");
-  });
-  doc.querySelectorAll("*").forEach(node=>{
-   for(const attr of [...node.attributes]){
-    if(/^on/i.test(attr.name))node.removeAttribute(attr.name);
-   }
-  });
-  $("previewFrame").srcdoc="<!doctype html>\n"+doc.documentElement.outerHTML;
-  const messages=["Original N5 email layout, showing current edited rates and opportunity-derived quantities. Links are disabled; no email is sent."];
-  if(quote.reprice_requested)messages.push("Target RPP still needs an N3 recalculation.");
-  else if(quote.reprice_result)messages.push("N3 has recalculated eligible operational rates. Target "+fmt(quote.reprice_result.target_rpp)+" / PEQ; achieved "+fmt(quote.reprice_result.achieved_rpp)+" / PEQ.");
-  if(quote.custom_items?.length)messages.push("Custom charges display in the Administrative & Misc section. Monthly recurring custom fees are separate from operational RPP.");
-  if(quote.calculation_status==="needs_reconciliation"&&quote.reprice_requested)messages.push("Draft awaits N3 RPP optimization.");
-  $("previewDetails").textContent=messages.join(" ");
-  $("previewDialog").showModal();
- }catch(err){notice("Unable to render the N5 preview: "+err.message);}
-}
-$("preview").addEventListener("click",openRateCardPreview);
-$("closePreview").addEventListener("click",()=>$("previewDialog").close());
-
+$("reload").addEventListener("click",()=>{if(changes.length&&!confirm("Discard unsaved changes?"))return;if(mode==="demo")location.reload();else load()});
 
 function finalizedPresentationHtml(){
  const n5=savedFinalHtml||renderQuoteDocument(quote,rev,{
@@ -225,108 +161,56 @@ function exportPresentation(download=true){
  const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener noreferrer";a.click();
  setTimeout(()=>URL.revokeObjectURL(href),30000);
 }
-$("publish").addEventListener("click",()=>{
- if(!quote||busy)return;
- if(changes.length&&mode==="live"){notice("Save your changes before finalizing.");return}
- if(quote.status==="draft"){const issues=pricingIssues(quote);if(issues.length){notice(issues.join(" · "));return}}
- $("finalizeSummary").textContent="Opportunity "+quote.hwk_id+" · Revision "+rev+" · Generated "+stamp(quote.generated_at)+(quote.finalized_at?" · Finalized "+stamp(quote.finalized_at):" · Finalization will record an immutable issue time.");
- $("openPresentation").hidden=quote.status!=="finalized";
- $("deliveryMethod").value="presentation";$("deliveryMethod").dispatchEvent(new Event("change"));
- $("finalizeDialog").showModal();
-});
-$("cancelFinalize").addEventListener("click",()=>$("finalizeDialog").close());
 const emailIsValid=value=>/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(String(value||"").trim())&&String(value||"").trim().length<=254;
-function updateRecipientDelivery(methodChanged=false){
- const destination=$("deliveryMethod").value;
- const defaultEmail=verifiedRecipients?.verified===true?verifiedRecipients[destination]||"":"";
- $("recipientLabel").hidden=destination==="presentation";
- $("recipientName").textContent=destination==="customer"?"Customer email — you can edit this":"Warehouse email — you can edit this";
- if(methodChanged)$("recipient").value=defaultEmail;
- const requested=$("recipient").value.trim();
- const canFinalizeOrSend=quote&&(quote.status==="draft"||quote.status==="finalized")&&pricingIssues(quote).length===0;
- const demoEmailDraft=mode==="demo"&&canFinalizeOrSend;
- const emailPossible=(deliveryEnabled&&mode==="live"&&canFinalizeOrSend||demoEmailDraft)&&emailIsValid(requested);
- $("deliveryWarning").textContent=destination==="presentation"
-  ? (quote?.status==="finalized"?"This locked revision can be downloaded or presented on screen share.":"Finalization will lock the revision and download its presentation copy.")
-  : mode==="demo"
-    ? (emailIsValid(requested)
-      ? "Public demo: downloads an email draft with the full rate card addressed to your recipient. Open it in your email app to send; Aria sending requires a private saved quote link."
-      : "Public demo: enter any valid email to prepare a ready-to-send rate card email draft. Aria sends only from private quote links.")
-    : !deliveryEnabled
-      ? "Aria delivery is not currently enabled for this quote."
-      : !emailIsValid(requested)
-      ? "Enter one valid email address to continue. The warehouse is responsible for checking the intended recipient."
-      : defaultEmail&&requested.toLowerCase()===defaultEmail.toLowerCase()
-        ? "This is the address stored in Scapegoat. Click Send Final Rate Card to confirm the recipient and request delivery."
-        : "Manually entered address: not independently verified by Scapegoat. Review it carefully; clicking Send confirms this recipient and requests Aria delivery.";
- $("confirmFinalize").textContent=destination==="presentation"
-  ? (quote?.status==="finalized"?"Download Final PDF":"Finalize & Download PDF")
-  : mode==="demo"
-    ? (quote?.status==="draft"?"Finalize & Prepare Email Draft":"Download Addressed Email Draft")
-    : quote?.status==="draft"?"Finalize & Send Rate Card":"Send Final Rate Card";
- $("confirmFinalize").disabled=destination!=="presentation"&&!emailPossible;
+function deliveryProblem(method){
+ if(method==="presentation")return "";
+ if(mode==="demo")return "Email requires a secure rate card link.";
+ if(!deliveryEnabled)return "Email delivery unavailable.";
+ if(verifiedRecipients?.verified!==true)return "No verified opportunity contacts.";
+ if(method==="customer"&&!emailIsValid(verifiedRecipients.customer))return "Client email missing or conflicting.";
+ if((method==="customer"||method==="sales")&&!emailIsValid(verifiedRecipients.sales))return "Warehouse sales email missing.";
+ if(method==="manager"&&!emailIsValid(verifiedRecipients.manager))return "Warehouse manager email missing.";
+ return "";
 }
-$("deliveryMethod").addEventListener("change",()=>updateRecipientDelivery(true));
-$("recipient").addEventListener("input",()=>updateRecipientDelivery(false));
-$("openPresentation").addEventListener("click",()=>{if(quote?.status==="finalized")exportPresentation(false)});
-function downloadDemoEmailDraft(to){
- const html=finalizedPresentationHtml();
- const subject="Finalized Warehouse Rate Card - "+String(quote.hwk_id||"HWK-DEMO");
- const emailMessage=["To: "+to,"Subject: "+subject,"MIME-Version: 1.0","Content-Type: text/html; charset=UTF-8","Content-Transfer-Encoding: 8bit","",html].join("\r\n");
- const blob=new Blob([emailMessage],{type:"message/rfc822"});
- const href=URL.createObjectURL(blob);
- const a=document.createElement("a");a.href=href;
- a.download="Scapegoat-Rate-Card-Email-"+String(quote.hwk_id||"DEMO").replace(/[^a-z0-9-]/gi,"-")+".eml";
- a.click();setTimeout(()=>URL.revokeObjectURL(href),30000);
+function updateRecipientDelivery(){
+ const method=$("deliveryMethod").value;
+ const problem=quote?deliveryProblem(method):"";
+ $("deliveryWarning").textContent=problem;
+ $("deliveryWarning").hidden=!problem;
+ $("deliveryMethod").disabled=busy||!quote;
+ $("confirmFinalize").textContent=method==="presentation"?(quote?.status==="finalized"?"Download PDF":"Finalize & Download PDF"):(quote?.status==="finalized"?"Send Rate Card":"Finalize & Send Rate Card");
+ $("confirmFinalize").disabled=!quote||busy||!["draft","finalized"].includes(quote.status)||pricingIssues(quote).length>0||!!problem;
 }
+$("deliveryMethod").addEventListener("change",updateRecipientDelivery);
 $("confirmFinalize").addEventListener("click",async()=>{
  if(!quote||busy)return;
  const method=$("deliveryMethod").value;
- if(method==="presentation"){
-   if(quote.status==="finalized"){$("finalizeDialog").close();exportPresentation(true);return}
-   if(mode==="demo"){
-     quote.status="finalized";quote.finalized_at=new Date().toISOString();
-     $("finalizeDialog").close();render();exportPresentation(true);
-     notice("Demo quote finalized locally. PDF downloaded; no email sent.",true);return;
-   }
-   if(mode!=="live")return;
-   busy=true;render();
-   try{
-     const result=await api("/api/quotes/"+encodeURIComponent(quoteId)+"/finalize","POST",{expected_revision:rev,delivery_method:"presentation"});
-     quote=result.draft;rev=result.revision;savedFinalHtml=result.final_html||null;
-     verifiedRecipients=result.delivery_recipients||null;deliveryReasons=result.delivery_reasons||null;
-     deliveryEnabled=result.delivery_enabled===true;
-     $("finalizeDialog").close();exportPresentation(true);
-     notice("Finalized revision "+rev+" at "+stamp(quote.finalized_at)+". PDF downloaded; no email sent.",true);
-   }catch(e){notice("Finalization failed: "+e.message)}
-   busy=false;render();return;
- }
- if(method!=="customer"&&method!=="warehouse")return;
- const recipientEmail=$("recipient").value.trim();
- if(!emailIsValid(recipientEmail)){updateRecipientDelivery(false);notice("Enter one valid recipient email address.");return}
- // The existing modal and explicit Send button constitute recipient confirmation.
+ const problem=deliveryProblem(method);
+ if(problem){notice(problem);return}
+ if(pricingIssues(quote).length){notice(pricingIssues(quote).join(" · "));return}
  if(mode==="demo"){
-   if(quote.status==="draft"){quote.status="finalized";quote.finalized_at=new Date().toISOString();}
-   downloadDemoEmailDraft(recipientEmail);$("finalizeDialog").close();render();
-   notice("Addressed N5 email draft downloaded. Open the .eml file in your email app to send. No Aria email was sent.",true);
-   return;
+  if(method!=="presentation")return;
+  quote.status="finalized";quote.finalized_at=new Date().toISOString();
+  render();exportPresentation(true);return;
  }
- if(mode!=="live"||!deliveryEnabled)return;
+ if(mode!=="live")return;
  busy=true;render();
  try{
-   if(quote.status==="draft"){
-     const result=await api("/api/quotes/"+encodeURIComponent(quoteId)+"/finalize","POST",{expected_revision:rev,delivery_method:"presentation"});
-     quote=result.draft;rev=result.revision;savedFinalHtml=result.final_html||null;
-     verifiedRecipients=result.delivery_recipients||null;deliveryReasons=result.delivery_reasons||null;
-     deliveryEnabled=result.delivery_enabled===true;
-   }
-   const sent=await api("/api/quotes/"+encodeURIComponent(quoteId)+"/deliver","POST",
-     {expected_revision:rev,channel:method,recipient_email:recipientEmail,recipient_confirmed:true});
-   $("finalizeDialog").close();
-   notice("Finalized quote revision "+rev+" queued to "+recipientEmail+" via Aria (delivery ID "+sent.delivery_id+"). Sent status requires Gmail confirmation.",true);
- }catch(e){
-   notice("Delivery not completed: "+e.message+(quote?.status==="finalized"?" The rate card is finalized; you may reopen the dialog to retry a permitted delivery.":""));
- }
+  if(quote.status==="draft"&&changes.length){
+   const saved=await api("/api/quotes/"+encodeURIComponent(quoteId),"PATCH",{expected_revision:rev,operations:changes});
+   quote=saved.draft;rev=saved.revision;changes=[];
+  }
+  if(quote.status==="draft"){
+   const result=await api("/api/quotes/"+encodeURIComponent(quoteId)+"/finalize","POST",{expected_revision:rev,delivery_method:method});
+   quote=result.draft;rev=result.revision;savedFinalHtml=result.final_html||null;
+   verifiedRecipients=result.delivery_recipients||null;deliveryEnabled=result.delivery_enabled===true;
+  }
+  if(method==="presentation"){exportPresentation(true)}
+  else{
+   const sent=await api("/api/quotes/"+encodeURIComponent(quoteId)+"/deliver","POST",{expected_revision:rev,channel:method});
+   notice("Queued for Aria. Email not yet confirmed sent.",true);
+  }
+ }catch(e){notice("Unable to complete: "+e.message+(quote?.status==="finalized"?" Rate card remains finalized.":""))}
  busy=false;render();
 });
 
@@ -345,5 +229,5 @@ else if(query.get("demo")==="1"){
  baseline_payload.section_4_outbound_rows.push({field_name:"bol_fee",cost:8,assumption:"Per outbound shipment"});
  baseline_payload.section_5_misc={monthly_minimum:1000};
  quote=newDraft({quote_id:"DEMO",hwk_id:"HWK-DEMO",warehouse_id:"DEMO",baseline_payload});quote.generated_at=new Date().toISOString();rev=1;
- notice("Synthetic demo: edit rates and add fees. No data is saved or sent.",true);render();
+ notice("");render();
 }else render();

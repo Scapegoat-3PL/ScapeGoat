@@ -36,7 +36,7 @@ async function trustedRecipients(env,hwkId,warehouseId){
  // Never authorize either channel without an exact source lead assignment.
  // An existing warehouse email alone is not sufficient.
  const warehouses=await db(env,"GET","warehouses",
-   "select=warehouse_id,warehouse_email,warehouse_name&warehouse_id=eq."+encodeURIComponent(warehouseId)+"&limit=1");
+   "select=warehouse_id,warehouse_email,sales_rep_email,warehouse_name&warehouse_id=eq."+encodeURIComponent(warehouseId)+"&limit=1");
  const rows=[];
  for(const table of ["VacancyChain","Hawkish"]){
    const matches=await db(env,"GET",table,
@@ -81,9 +81,7 @@ export default {async fetch(req,env){
   const id=match[1],link=await authorization(env,id,req);if(!link)return json({error:"Invalid or expired edit link"},401,allowed);
   const quotes=await db(env,"GET","sg_opportunity_rate_quotes","select=quote_id,hwk_id,warehouse_id,revision,status,draft_payload,updated_at,created_at,finalized_at,final_html&quote_id=eq."+id+"&limit=1");
   const stored=quotes?.[0];if(!stored)return json({error:"Quote not found"},404,allowed);
-  // Warehouse and customer addresses are optional suggested defaults.
-  // The quote-scoped bearer token plus explicit manual email confirmation
-  // authorizes delivery; contact records must not prevent a chosen recipient.
+  // Contact destinations are derived from verified source records only.
   let recipientStatus=null;
   if(env.ENABLE_EMAIL_DELIVERY==="true"){
    try{recipientStatus=await trustedRecipients(env,stored.hwk_id,stored.warehouse_id)}
@@ -117,28 +115,19 @@ export default {async fetch(req,env){
    if(stored.status!=="finalized"||!stored.final_html||!stored.finalized_at)
     return json({error:"Finalize this revision before requesting delivery"},409,allowed);
    const body=await bodyJson(req);
-   if(!["customer","warehouse"].includes(body.channel)||body.to||body.recipient)
-    return json({error:"Select a verified customer or warehouse delivery channel"},422,allowed);
+   if(!["customer","sales","manager"].includes(body.channel)||Object.keys(body).some(k=>!["channel","expected_revision"].includes(k)))
+    return json({error:"Choose a predefined delivery method."},422,allowed);
    if(body.expected_revision!==stored.revision)return json({error:"Revision conflict"},409,allowed);
-   // The verified CRM address is advisory. The bearer link is the
-   // authorization for this finalized rate-card revision.
-   const recipients=recipientStatus;
-   let email,recipientSource;
-   try{
-     ({email,recipientSource}=resolveDeliveryDestination({
-       channel:body.channel,
-       recipientEmail:body.recipient_email,
-       recipientConfirmed:body.recipient_confirmed,
-       verifiedRecipients:recipients
-     }));
-   }catch(err){return json({error:err.message},422,allowed)}
+   let email,cc,recipientSource;
+   try{({email,cc,recipientSource}=resolveDeliveryDestination({channel:body.channel,verifiedRecipients:recipientStatus}));}
+   catch(err){return json({error:err.message},422,allowed)}
    const deliveryId=crypto.randomUUID();
    let inserted;
    try{
     inserted=await db(env,"POST","sg_opportunity_rate_quote_deliveries",
      "on_conflict=quote_id,revision,channel&select=delivery_id,status,requested_at",
      {delivery_id:deliveryId,quote_id:id,revision:stored.revision,channel:body.channel,
-      recipient_email:email,recipient_source:recipientSource,recipient_confirmed_at:new Date().toISOString(),status:"pending"},
+      recipient_email:email,cc_email:cc,recipient_source:recipientSource,recipient_confirmed_at:new Date().toISOString(),status:"pending"},
      "resolution=ignore-duplicates,return=representation");
    }catch(e){return json({error:"Could not queue delivery"},503,allowed)}
    if(!inserted?.length)
@@ -150,7 +139,12 @@ export default {async fetch(req,env){
    if(env.ENABLE_FINALIZATION!=="true")return json({error:"Server-side finalization is not enabled for this environment"},503,allowed);
    if(stored.status!=="draft")return json({error:"Rate card has already been finalized or is not editable"},409,allowed);
    const requestBody=await bodyJson(req);
-   if(requestBody.delivery_method!=="presentation")return json({error:"Email delivery is not yet enabled. Use presentation copy."},422,allowed);
+   if(!["presentation","customer","sales","manager"].includes(requestBody.delivery_method))return json({error:"Choose a delivery method."},422,allowed);
+   if(requestBody.delivery_method!=="presentation"){
+    if(env.ENABLE_EMAIL_DELIVERY!=="true")return json({error:"Email delivery unavailable."},503,allowed);
+    try{resolveDeliveryDestination({channel:requestBody.delivery_method,verifiedRecipients:recipientStatus})}
+    catch(err){return json({error:err.message},422,allowed)}
+   }
    if(!Number.isInteger(requestBody.expected_revision)||requestBody.expected_revision!==stored.revision)return json({error:"Revision conflict: reload before finalizing"},409,allowed);
    const issues=pricingIssues(stored.draft_payload);
    if(issues.length)return json({error:"Cannot finalize: "+issues.join("; ")},422,allowed);

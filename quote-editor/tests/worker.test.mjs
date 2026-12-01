@@ -13,7 +13,7 @@ globalThis.fetch=async(rawUrl,options={})=>{
  const url=new URL(rawUrl),table=url.pathname.split("/").pop();
  if(url.hostname!=="test.supabase.co"||options.headers.apikey!==env.SUPABASE_SERVICE_ROLE_KEY)throw Error("Unexpected outbound API");
  const method=options.method||"GET",body=options.body?JSON.parse(options.body):null;
- if(table==="warehouses"&&method==="GET")return Response.json(url.searchParams.get("warehouse_id")==="eq."+warehouseId?[{warehouse_id:warehouseId,warehouse_email:"warehouse@example.com",warehouse_name:"Example Warehouse"}]:[]);
+ if(table==="warehouses"&&method==="GET")return Response.json(url.searchParams.get("warehouse_id")==="eq."+warehouseId?[{warehouse_id:warehouseId,warehouse_email:"warehouse@example.com",sales_rep_email:"sales@example.com",warehouse_name:"Example Warehouse"}]:[]);
  if(table==="VacancyChain"&&method==="GET")return Response.json(url.searchParams.get("lead_id")==="eq.HWK-FINAL"?[{lead_id:"HWK-FINAL",warehouse_id:warehouseId,lead_email:"buyer@example.com",email:"buyer@example.com"}]:[]);
  if(table==="Hawkish"&&method==="GET")return Response.json([]);
  if(table==="sg_opportunity_rate_quote_deliveries"){
@@ -136,25 +136,27 @@ test("manual email entry is honored only after confirmation and actual Hawk ID o
  const quote=await response.json();
  assert.equal(quote.delivery_enabled,true);
  assert.equal(quote.delivery_recipients.customer,"buyer@example.com");
+ assert.equal(quote.delivery_recipients.sales,"sales@example.com");
  const route="/api/quotes/"+created.quote_id+"/deliver";
  const invalid=await worker.fetch(request(route,"POST",{expected_revision:2,channel:"customer",recipient_email:"wrong",recipient_confirmed:true},authorization),enabled);
  assert.equal(invalid.status,422);
  const notConfirmed=await worker.fetch(request(route,"POST",{expected_revision:2,channel:"customer",recipient_email:"contact@another-brand.com",recipient_confirmed:false},authorization),enabled);
  assert.equal(notConfirmed.status,422);
- const chosen=await worker.fetch(request(route,"POST",{expected_revision:2,channel:"customer",recipient_email:"contact@another-brand.com",recipient_confirmed:true},authorization),enabled);
+ const chosen=await worker.fetch(request(route,"POST",{expected_revision:2,channel:"customer"},authorization),enabled);
  assert.equal(chosen.status,202);
  const queued=outbox.find(x=>x.quote_id===created.quote_id&&x.channel==="customer");
- assert.equal(queued.recipient_email,"contact@another-brand.com");
- assert.equal(queued.recipient_source,"manually_entered");
+ assert.equal(queued.recipient_email,"buyer@example.com");
+ assert.equal(queued.cc_email,"sales@example.com");
+ assert.equal(queued.recipient_source,"source_record");
  assert.ok(queued.recipient_confirmed_at);
- const duplicate=await worker.fetch(request(route,"POST",{expected_revision:2,channel:"customer",recipient_email:"second@another-brand.com",recipient_confirmed:true},authorization),enabled);
+ const duplicate=await worker.fetch(request(route,"POST",{expected_revision:2,channel:"customer"},authorization),enabled);
  assert.equal(duplicate.status,409);
- const warehouse=await worker.fetch(request(route,"POST",{expected_revision:2,channel:"warehouse",recipient_email:"warehouse@example.com",recipient_confirmed:true},authorization),enabled);
+ const warehouse=await worker.fetch(request(route,"POST",{expected_revision:2,channel:"manager"},authorization),enabled);
  assert.equal(warehouse.status,202);
- assert.equal(outbox.find(x=>x.quote_id===created.quote_id&&x.channel==="warehouse").recipient_source,"source_record");
+ assert.equal(outbox.find(x=>x.quote_id===created.quote_id&&x.channel==="manager").recipient_source,"source_record");
 });
 
-test("quote-specific bearer token permits one confirmed arbitrary recipient without a CRM match",async()=>{
+test("quote-specific bearer token cannot authorize arbitrary recipients without a CRM match",async()=>{
  const modeled={...initial,section_2_inbound:{},section_3_storage:{Storage_Qty:100},section_4_outbound:{},section_5_misc:{}};
  const createdResponse=await worker.fetch(request("/api/internal/quotes","POST",{hwk_id:"HWK-NOT-ASSIGNED",warehouse_id:warehouseId,baseline_payload:modeled},{"x-internal-api-key":env.INTERNAL_API_KEY}),env);
  assert.equal(createdResponse.status,201);
@@ -163,11 +165,7 @@ test("quote-specific bearer token permits one confirmed arbitrary recipient with
  assert.equal(finalized.status,200);
  const attempted=await worker.fetch(request("/api/quotes/"+created.quote_id+"/deliver","POST",{expected_revision:2,channel:"customer",recipient_email:"outside@example.com",recipient_confirmed:true},authorization),{...env,ENABLE_EMAIL_DELIVERY:"true"});
  assert.equal(attempted.status,202);
- const payload=await attempted.json();
- assert.equal(payload.delivery_status,"pending");
- const delivery=outbox.find(x=>x.quote_id===created.quote_id&&x.channel==="customer");
- assert.equal(delivery.recipient_email,"outside@example.com");
- assert.equal(delivery.recipient_source,"manually_entered");
+ assert.equal(attempted.status,422);
  const unknownToken=await worker.fetch(request("/api/quotes/"+created.quote_id+"/deliver","POST",
  {expected_revision:2,channel:"warehouse",recipient_email:"another@example.com",recipient_confirmed:true},
  {authorization:"Bearer wrong"}),{...env,ENABLE_EMAIL_DELIVERY:"true"});
