@@ -257,8 +257,8 @@ function updateRecipientDelivery(methodChanged=false){
       : !emailIsValid(requested)
       ? "Enter one valid email address to continue. The warehouse is responsible for checking the intended recipient."
       : defaultEmail&&requested.toLowerCase()===defaultEmail.toLowerCase()
-        ? "This is the address stored in Scapegoat. You'll confirm the recipient before Aria sends."
-        : "Manually entered address: not independently verified by Scapegoat. Review it carefully; Aria will send only after your confirmation.";
+        ? "This is the address stored in Scapegoat. Click Send Final Rate Card to confirm the recipient and request delivery."
+        : "Manually entered address: not independently verified by Scapegoat. Review it carefully; clicking Send confirms this recipient and requests Aria delivery.";
  $("confirmFinalize").textContent=destination==="presentation"
   ? (quote?.status==="finalized"?"Download Final PDF":"Finalize & Download PDF")
   : mode==="demo"
@@ -304,12 +304,7 @@ $("confirmFinalize").addEventListener("click",async()=>{
  if(method!=="customer"&&method!=="warehouse")return;
  const recipientEmail=$("recipient").value.trim();
  if(!emailIsValid(recipientEmail)){updateRecipientDelivery(false);notice("Enter one valid recipient email address.");return}
- const saved=verifiedRecipients?.[method]||null;
- const sourceLabel=saved?.toLowerCase()===recipientEmail.toLowerCase()?"saved Scapegoat suggestion":"manually entered";
- const action=quote.status==="draft"?"FINALIZE this rate card and request Aria delivery":"request Aria delivery of this finalized rate card";
- if(!window.confirm((mode==="demo"?"Prepare an email draft for":"Are you sure you want to "+action+" to")+" "+recipientEmail+
-    "?\n\nRecipient: "+sourceLabel+
-    (mode==="demo"?"\nNo email is sent automatically from the public demo.":"\nAria will send the finalized N5 quote once queued.")))return;
+ // The existing modal and explicit Send button constitute recipient confirmation.
  if(mode==="demo"){
    if(quote.status==="draft"){quote.status="finalized";quote.finalized_at=new Date().toISOString();}
    downloadDemoEmailDraft(recipientEmail);$("finalizeDialog").close();render();
