@@ -64,7 +64,7 @@ async function load(){
  if(mode!=="live")return;busy=true;render();notice("Loading secure quote...");
  try{const result=await api("/api/quotes/"+encodeURIComponent(quoteId));quote=result.draft;rev=result.revision;savedFinalHtml=result.final_html||null;deliveryEnabled=result.delivery_enabled===true;verifiedRecipients=result.delivery_recipients||null;deliveryReasons=result.delivery_reasons||null;changes=[];notice("")}
  catch(e){quote=null;notice("Unable to load: "+e.message)}
- busy=false;render();
+ busy=false;render();restoreDeliveryReceipt();
  if(query.get("intent")==="finalize"&&quote?.status==="draft")$("deliveryMethod").scrollIntoView({block:"center"});
 }
 function repricingMessage(r){
@@ -209,21 +209,66 @@ function deliveryProblem(method){
  if(method==="manager"&&!emailIsValid(verifiedRecipients.manager))return "Warehouse manager email missing.";
  return "";
 }
+// A receipt is returned only by the authenticated, revision-scoped delivery API.
+const deliveryReceipts=new Map();
+let sendingMethod=null;
+const receiptKey=method=>quoteId+":"+rev+":"+method;
+const receiptFor=method=>deliveryReceipts.get(receiptKey(method));
+function receiptMessage(d){
+ if(!d)return {text:"",good:false};
+ if(d.status==="sent"&&d.provider_confirmed&&d.sent_at)return {text:"Rate card sent successfully to "+d.recipient_email+(d.cc_email?" (CC: "+d.cc_email+")":"")+" · "+stamp(d.sent_at)+".",good:true};
+ if(d.status==="failed")return {text:"Rate card was not sent. Contact Hawkish support to resolve the delivery failure. Do not submit another copy.",good:false};
+ return {text:"Email queued. Waiting for confirmation from Aria. Check send status before sending again.",good:false};
+}
+function showDeliveryReceipt(method){
+ let node=$("deliveryReceipt");
+ if(!node){
+  node=el("div","notice");node.id="deliveryReceipt";node.setAttribute("role","status");node.setAttribute("aria-live","polite");
+  $("confirmFinalize").parentElement.after(node);
+ }
+ const info=method==="presentation"?{text:"",good:false}:sendingMethod===method?{text:"Sending rate card… Waiting for email confirmation.",good:false}:receiptMessage(receiptFor(method));
+ node.textContent=info.text;node.hidden=!info.text;node.className="notice"+(info.good?" good":"");
+}
+async function readDeliveryReceipt(method){
+ const key=receiptKey(method);
+ const result=await api("/api/quotes/"+encodeURIComponent(quoteId)+"/deliver?channel="+encodeURIComponent(method)+"&revision="+encodeURIComponent(rev));
+ if(result.delivery)deliveryReceipts.set(key,result.delivery);
+ return result.delivery;
+}
+async function restoreDeliveryReceipt(){
+ const method=$("deliveryMethod").value;
+ if(mode!=="live"||busy||quote?.status!=="finalized"||method==="presentation")return;
+ try{await readDeliveryReceipt(method)}catch(_err){/* Existing send remains available; click performs a fresh status check. */}
+ if($("deliveryMethod").value===method)updateRecipientDelivery();
+}
+async function waitForDeliveryReceipt(method){
+ const deadline=Date.now()+30000;
+ while(Date.now()<deadline){
+  try{
+   const d=await readDeliveryReceipt(method);
+   if(d?.status==="failed"||(d?.status==="sent"&&d.provider_confirmed&&d.sent_at))return d;
+  }catch(_err){/* Queue acceptance is not a sent confirmation. */}
+  await new Promise(resolve=>setTimeout(resolve,2000));
+ }
+ return receiptFor(method);
+}
 function updateRecipientDelivery(){
  const method=$("deliveryMethod").value;
  const problem=quote?deliveryProblem(method):"";
  $("deliveryWarning").textContent=problem;
  $("deliveryWarning").hidden=!problem;
  $("deliveryMethod").disabled=busy||!quote;
- $("confirmFinalize").textContent=method==="presentation"?(quote?.status==="finalized"?"Download PDF":"Finalize & Download PDF"):(quote?.status==="finalized"?"Send Rate Card":"Finalize & Send Rate Card");
- $("confirmFinalize").disabled=!quote||busy||!["draft","finalized"].includes(quote.status)||pricingIssues(quote).length>0||!!problem;
+ const receipt=receiptFor(method), sent=receipt?.status==="sent"&&receipt.provider_confirmed&&receipt.sent_at;
+ $("confirmFinalize").textContent=method==="presentation"?(quote?.status==="finalized"?"Download PDF":"Finalize & Download PDF"):sendingMethod===method?"Sending…":sent?"Rate Card Sent":receipt?"Check Send Status":(quote?.status==="finalized"?"Send Rate Card":"Finalize & Send Rate Card");
+ $("confirmFinalize").disabled=!quote||busy||sent&&method!=="presentation"||!["draft","finalized"].includes(quote.status)||pricingIssues(quote).length>0||!!problem&&!receipt;
+ showDeliveryReceipt(method);
 }
-$("deliveryMethod").addEventListener("change",updateRecipientDelivery);
+$("deliveryMethod").addEventListener("change",()=>{updateRecipientDelivery();restoreDeliveryReceipt()});
 $("confirmFinalize").addEventListener("click",async()=>{
  if(!quote||busy)return;
  const method=$("deliveryMethod").value;
  const problem=deliveryProblem(method);
- if(problem){notice(problem);return}
+ if(problem&&!receiptFor(method)){notice(problem);return}
  if(pricingIssues(quote).length){notice(pricingIssues(quote).join(" · "));return}
  if(mode==="demo"){
   if(method!=="presentation")return;
@@ -231,7 +276,7 @@ $("confirmFinalize").addEventListener("click",async()=>{
   render();exportPresentation(true);return;
  }
  if(mode!=="live")return;
- busy=true;render();
+ busy=true;if(method!=="presentation")sendingMethod=method;render();
  try{
   if(quote.status==="draft"&&changes.length){
    const saved=await api("/api/quotes/"+encodeURIComponent(quoteId),"PATCH",{expected_revision:rev,operations:changes});
@@ -244,11 +289,22 @@ $("confirmFinalize").addEventListener("click",async()=>{
   }
   if(method==="presentation"){exportPresentation(true)}
   else{
-   const sent=await api("/api/quotes/"+encodeURIComponent(quoteId)+"/deliver","POST",{expected_revision:rev,channel:method});
-   notice("Queued for Aria. Email not yet confirmed sent.",true);
+   // Check the existing receipt first to prevent duplicate requests and recover after reload.
+   let existing=await readDeliveryReceipt(method);
+   if(!existing){
+    const queued=await api("/api/quotes/"+encodeURIComponent(quoteId)+"/deliver","POST",{expected_revision:rev,channel:method});
+    deliveryReceipts.set(receiptKey(method),{delivery_id:queued.delivery_id,status:"pending"});
+   }
+   await waitForDeliveryReceipt(method);
+   notice("");
   }
- }catch(e){notice("Unable to complete: "+e.message+(quote?.status==="finalized"?" Rate card remains finalized.":""))}
- busy=false;render();
+ }catch(e){
+  if(method!=="presentation"&&quote?.status==="finalized"){
+   try{await readDeliveryReceipt(method)}catch(_err){}
+   if(!receiptFor(method))notice("Unable to confirm email delivery. Check the send status before trying again.");
+  }else notice("Unable to complete: "+e.message+(quote?.status==="finalized"?" Rate card remains finalized.":""));
+ }
+ sendingMethod=null;busy=false;render();
 });
 
 const query=new URLSearchParams(location.search);quoteId=query.get("quote_id")||"";
