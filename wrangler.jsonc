@@ -4,7 +4,8 @@
   "main": "./quote-editor/worker/site-router.mjs",
   "vars": {
     "EDITOR_ORIGIN": "https://scapegoatquoteeditor.sean-0a8.workers.dev",
-    "ENABLE_FINALIZATION": "false"
+    "ENABLE_FINALIZATION": "false",
+    "EDITOR_COMPAT_ORIGINS": "https://rates.scapegoat3plwarehouserates.com"
   },
   "assets": {
     "directory": "./quote-editor/site",
@@ -14,5 +15,12 @@
       "/api/*",
       "/health"
     ]
-  }
+  },
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "rates.scapegoat3plwarehouserates.com",
+      "custom_domain": true
+    }
+  ]
 }
