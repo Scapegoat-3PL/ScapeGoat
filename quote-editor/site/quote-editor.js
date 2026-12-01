@@ -67,6 +67,12 @@ async function load(){
  busy=false;render();
  if(query.get("intent")==="finalize"&&quote?.status==="draft")$("deliveryMethod").scrollIntoView({block:"center"});
 }
+function repricingMessage(r){
+ const target=fmt(r.target_rpp), actual=fmt(r.achieved_rpp);
+ return r.status==="achieved"
+  ? "Rates updated. Your revenue per pallet is now "+actual+"."
+  : "We couldn't reach your target of "+target+" per pallet. With the current locked rates and limits on rate adjustments, we reached "+actual+" per pallet. Adjust your target or review your locked rates before finalizing the rate card.";
+}
 $("rppForm").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!quote||busy||quote.status!=="draft")return;
@@ -76,15 +82,13 @@ $("rppForm").addEventListener("submit",async e=>{
   try{
    quote=repriceQuote(quote,amount);
    const r=quote.reprice_result;
-   notice("N3 recalculated this demonstration. Target "+fmt(r.target_rpp)+
-    ", achieved "+fmt(r.achieved_rpp)+
-    (r.status!=="achieved"?" — outside the possible range; adjust the target.":"."),r.status==="achieved");
+   notice(repricingMessage(r),r.status==="achieved");
    render();
   }catch(err){notice("Unable to reprice: "+err.message);render()}
   return;
  }
  if(mode!=="live")return;
- busy=true;render();notice("Recalculating Target RPP through N3...");
+ busy=true;render();notice("Recalculating your rates...");
  try{
   if(changes.length){
    const saved=await api("/api/quotes/"+encodeURIComponent(quoteId),"PATCH",{expected_revision:rev,operations:changes});
@@ -94,9 +98,7 @@ $("rppForm").addEventListener("submit",async e=>{
    {expected_revision:rev,target_rpp:Number(amount)});
   quote=result.draft;rev=result.revision;changes=[];
   const r=result.reprice_result;
-  notice("N3 repricing saved to revision "+rev+". Target "+fmt(r.target_rpp)+
-   ", achieved "+fmt(r.achieved_rpp)+
-   (r.status!=="achieved"?". The target cannot be reached with negotiated rate locks or the 30% downside cap; finalization is blocked until changed.":"."),r.status==="achieved");
+  notice(repricingMessage(r),r.status==="achieved");
  }catch(err){notice("RPP recalculation failed: "+err.message+". Existing negotiated rates were not lost.")}
  busy=false;render();
 });
