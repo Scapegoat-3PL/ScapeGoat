@@ -75,7 +75,9 @@ test("a custom service with As needed quantity is quotable without inventing usa
  const rendered=renderQuoteDocument(d,1);
  assert.equal(rendered.issues.length,0);
  assert.equal(rendered.monthlyOther,0);
- assert.match(rendered.html_body,/Ad-hoc handling/);
+ assert.match(rendered.html_body,/AD-HOC HANDLING/);
+ assert.match(rendered.html_body,/Per hour/);
+ assert.doesNotMatch(rendered.html_body,/Projected Charges/);
 });
 test("unreconciled Target RPP still blocks finalization independent of missing volumes",()=>{
  const d=draft();
