@@ -164,7 +164,6 @@ test("quote-specific bearer token cannot authorize arbitrary recipients without 
  const finalized=await worker.fetch(request("/api/quotes/"+created.quote_id+"/finalize","POST",{expected_revision:1,delivery_method:"presentation"},authorization),{...env,ENABLE_FINALIZATION:"true"});
  assert.equal(finalized.status,200);
  const attempted=await worker.fetch(request("/api/quotes/"+created.quote_id+"/deliver","POST",{expected_revision:2,channel:"customer",recipient_email:"outside@example.com",recipient_confirmed:true},authorization),{...env,ENABLE_EMAIL_DELIVERY:"true"});
- assert.equal(attempted.status,202);
  assert.equal(attempted.status,422);
  const unknownToken=await worker.fetch(request("/api/quotes/"+created.quote_id+"/deliver","POST",
  {expected_revision:2,channel:"warehouse",recipient_email:"another@example.com",recipient_confirmed:true},

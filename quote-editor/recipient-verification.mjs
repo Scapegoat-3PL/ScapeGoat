@@ -18,5 +18,5 @@ export function resolveDeliveryDestination({channel,verifiedRecipients}){
  if(!email)throw Error(channel==="customer"?"Client email missing or conflicting.":channel==="sales"?"Warehouse sales email missing.":"Warehouse manager email missing.");
  const cc=channel==="customer"?canonicalEmail(verifiedRecipients.sales):null;
  if(channel==="customer"&&!cc)throw Error("Warehouse sales email missing.");
- return {email,cc:cc===email?null:cc,recipientSource:"source_record"};
+ return {email,cc,recipientSource:"source_record"};
 }
