@@ -99,6 +99,14 @@ jobs:
           grep -Fq 'Email Rate Card to Client' /tmp/sg-html
           grep -Fq 'Email to Manager' /tmp/sg-html
           ! grep -Fq 'id="recipient"' /tmp/sg-html
+          grep -Fq 'id="add" class="orange"' /tmp/sg-html
+          grep -Fq 'id="previewDialog"' /tmp/sg-html
+          grep -Fq 'box-shadow:7px 7px var(--ink)' /tmp/sg-html
+          grep -Fq 'id="preview" type="button" class="alt" disabled>Preview</button><button id="confirmFinalize"' /tmp/sg-html
+          ! grep -Fq 'class="metrics"' /tmp/sg-html
+          curl -fsSL "$BASE/quote-editor.js" -o /tmp/sg-preview-js
+          grep -Fq 'function openRateCardPreview()' /tmp/sg-preview-js
+          grep -Fq 'addEventListener("click",openRateCardPreview)' /tmp/sg-preview-js
           STATUS=$(curl -sSL -o /tmp/sg-unauth -w '%{http_code}' "$BASE/api/quotes/11111111-1111-4111-8111-111111111111/deliver" -X POST -H 'Content-Type: application/json' --data '{"channel":"customer","expected_revision":2}')
           test "$STATUS" = 401
 

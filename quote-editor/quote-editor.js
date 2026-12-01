@@ -37,6 +37,7 @@ function render(){
  $("target").value=quote?.requested_target_rpp??"";
  $("target").disabled=!quote||busy||quote.status!=="draft";$("add").disabled=!quote||busy||quote.status!=="draft";
  $("reload").disabled=busy||mode==="locked";
+ $("preview").disabled=!quote||busy;
  updateRecipientDelivery();
  const wrap=$("sections");wrap.replaceChildren();
  if(!quote){wrap.append(el("p","sub","No rate card loaded. Open an authorized link or add ?demo=1 to the URL for a synthetic demonstration."));return}
@@ -105,6 +106,33 @@ $("addForm").addEventListener("submit",e=>{
  try{staged(op,addLine(quote,op),"Custom charge added only to this opportunity.");e.currentTarget.reset();$("addDialog").close()}catch(err){notice(err.message)}
 });
 $("reload").addEventListener("click",()=>{if(changes.length&&!confirm("Discard unsaved changes?"))return;if(mode==="demo")location.reload();else load()});
+
+function openRateCardPreview(){
+ if(!quote||busy)return;
+ try{
+  const output=quote.status==="finalized"&&savedFinalHtml?{html_body:savedFinalHtml}:renderQuoteDocument(quote,rev);
+  if(!output||typeof output.html_body!=="string")throw Error("N5 returned no proposal");
+  // The ORIGINAL N5 template includes a live 'Let's Move Forward' webhook.
+  // Remove all actions in the preview ONLY; do not change N5's layout.
+  const doc=new DOMParser().parseFromString(output.html_body,"text/html");
+  doc.querySelectorAll("script,form").forEach(node=>node.remove());
+  doc.querySelectorAll("a").forEach(node=>{
+   node.removeAttribute("href");node.style.pointerEvents="none";
+   node.setAttribute("title","Disabled in quote preview");
+  });
+  doc.querySelectorAll("*").forEach(node=>{
+   for(const attr of [...node.attributes]){
+    if(/^on/i.test(attr.name))node.removeAttribute(attr.name);
+   }
+  });
+  $("previewFrame").srcdoc="<!doctype html>\n"+doc.documentElement.outerHTML;
+  $("previewDetails").textContent="Preview only — no email is sent.";
+  $("previewDialog").showModal();
+ }catch(err){notice("Unable to render the N5 preview: "+err.message);}
+}
+$("preview").addEventListener("click",openRateCardPreview);
+$("closePreview").addEventListener("click",()=>$("previewDialog").close());
+
 
 function finalizedPresentationHtml(){
  const n5=savedFinalHtml||renderQuoteDocument(quote,rev,{
