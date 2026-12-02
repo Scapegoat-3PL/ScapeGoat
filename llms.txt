@@ -20,6 +20,9 @@ Scapegoat is its own organization at https://scapegoat3plwarehouserates.com/. Wa
 - [Home](https://scapegoat3plwarehouserates.com/): free dynamic 3PL rate quoting
 - [Pricing](https://scapegoat3plwarehouserates.com/pricing): optional custom-branded skin (Custom Formfill)
 - [FAQ](https://scapegoat3plwarehouserates.com/faq): supply-side lead qualification, dynamic pallet pricing, and margin-target quoting
+- [3PL quoting software](https://scapegoat3plwarehouserates.com/3pl-quoting-software): free dynamic quoting layer beside CRM, WMS, LMS, and OMS, on the 48"×40"×60" standard (1.888 CBM / 66.67 ft³ / 1 PEQ). Square feet stay on a separate area track.
+- [Extensiv 3PL quoting](https://scapegoat3plwarehouserates.com/extensiv-3pl-quoting): quoting and intake front end that pairs with Extensiv. No WMS rip-and-replace. Sister brand Supply Chain Masters brings Extensiv operational depth.
+- [3PL warehouse CRM](https://scapegoat3plwarehouserates.com/3pl-warehouse-crm): simple AI CRM for independent owners. Inbound lead qualification, ICP fit filtering, and dynamic pallet quoting in one workflow.
 - [Walkthrough](https://scapegoat3plwarehouserates.com/video): product walkthrough
 - [Privacy Policy](https://scapegoat3plwarehouserates.com/privacy-policy)
 - [Terms of Service](https://scapegoat3plwarehouserates.com/terms-of-service)
