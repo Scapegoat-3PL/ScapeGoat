@@ -8,8 +8,8 @@ Scapegoat is its own organization at https://scapegoat3plwarehouserates.com/. Wa
 
 - Audience: independent, small, and family-owned 3PL warehouse owners looking for better warehouse tools.
 - Product: free dynamic 3PL rate quoting.
-- Pricing math: dynamic pallet pricing. Quotes are built for pallet-level margin protection.
-- Volumetric standard: one fixed 48"×40"×60" pallet = 1.888 CBM = 66.67 ft³ = 1 PEQ.
+- Pricing method: dynamic pallet pricing. Quotes are built for pallet-level margin protection. The quote the owner sends is the number billing receives.
+- Operator jobs: 3PL quoting software, 3PL rate card software, warehouse billing and quoting software, 3PL CRM, AI CRM for 3PL warehouses, warehouse sales CRM, Extensiv quoting integration, 3PL RFP response software, how to automate 3PL quotes, and 3PL lead intake software.
 - Own leads: zero commission on the warehouse's own leads.
 - Introduced business: a commission applies only if the warehouse signs a commission agreement covering business Hawkish brings to that warehouse. The rate is not published on this site.
 - Optional add-on: the $2,000 Custom Formfill is a one-time custom-branded skin for warehouses that want their own brand aesthetic. It is not required to use the quoting tool.
@@ -20,6 +20,9 @@ Scapegoat is its own organization at https://scapegoat3plwarehouserates.com/. Wa
 - [Home](https://scapegoat3plwarehouserates.com/): free dynamic 3PL rate quoting
 - [Pricing](https://scapegoat3plwarehouserates.com/pricing): optional custom-branded skin (Custom Formfill)
 - [FAQ](https://scapegoat3plwarehouserates.com/faq): supply-side lead qualification, dynamic pallet pricing, and margin-target quoting
+- [3PL quoting software](https://scapegoat3plwarehouserates.com/3pl-quoting-software): free quoting and rate card software for independent owners. Warehouse billing and quoting, and 3PL RFP responses, on the owner's own rates.
+- [Extensiv 3PL quoting](https://scapegoat3plwarehouserates.com/extensiv-3pl-quoting): Extensiv quoting integration. How to automate 3PL quotes without a WMS rip-and-replace. Sister brand Supply Chain Masters brings Extensiv operational depth.
+- [3PL warehouse CRM](https://scapegoat3plwarehouserates.com/3pl-warehouse-crm): simple AI CRM and 3PL lead intake software for independent owners. Warehouse sales CRM with ICP fit filtering and dynamic pallet quoting in one workflow.
 - [Walkthrough](https://scapegoat3plwarehouserates.com/video): product walkthrough
 - [Privacy Policy](https://scapegoat3plwarehouserates.com/privacy-policy)
 - [Terms of Service](https://scapegoat3plwarehouserates.com/terms-of-service)
