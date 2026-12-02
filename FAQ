@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Scapegoat / Hawkish - Industrial Terminal Deck</title>
+<title>Scapegoat FAQ draft</title>
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://scapegoat3plwarehouserates.com/faq">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@700;800;900&family=Space+Grotesk:wght@500;700;800;900&display=swap');
 
@@ -333,14 +335,14 @@
       <div class="info-box">
         <div class="box-tag">PROSPECT OFFER</div>
         <div class="stat-hero bad">$22.24</div>
-        <p style="font-weight:800; text-transform:uppercase;">LEAD RPP (Revenue Per Pallet)</p>
+        <p style="font-weight:800; text-transform:uppercase;">Dynamic pallet price</p>
         <p style="font-size: 15px; color:#718096; margin-top:8px;">1,000 Pallets @ $16.00 + Low Activity</p>
       </div>
 
       <div class="info-box highlight">
         <div class="box-tag accent">BUILDING TARGET</div>
         <div class="stat-hero good">$35.00</div>
-        <p style="font-weight:800; text-transform:uppercase;">TARGET RPP</p>
+        <p style="font-weight:800; text-transform:uppercase;">Pallet margin</p>
         <p style="font-size: 15px; color:#718096; margin-top:8px;">Minimum yield required for rack profitability</p>
       </div>
 
@@ -353,7 +355,7 @@
     </div>
 
     <div class="button-group">
-      <div class="btn btn-orange">AUTO-QUOTE AT $35 RPP TARGET</div>
+      <div class="btn btn-orange">AUTO-QUOTE AT $35 PALLET TARGET</div>
       <div class="btn btn-white">RECYCLE OPPORTUNITY</div>
     </div>
   </div>
@@ -382,7 +384,7 @@
       </div>
 
       <div class="info-box highlight">
-        <div class="box-tag accent">Dynamic Quoting (Hawkish Way)</div>
+        <div class="box-tag accent">Dynamic Quoting (Scapegoat Way)</div>
         <h3>Automatically Lock In Target Margins</h3>
         <p>
           The system dynamically adjusts storage and service pricing to hit your building's baseline financial goals automatically.

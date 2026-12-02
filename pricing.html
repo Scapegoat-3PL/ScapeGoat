@@ -12,35 +12,114 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
-    <title>SCAPEGOAT.os | Custom Formfill</title>
-    <meta name="description" content="Get a custom SCAPEGOAT.Formfill Match your warehouse's aesthetics. Featuring precision lead filtering and opportunity evaluation for regional warehouses.">
-    
+    <title>Optional Branded 3PL Quote Skin | Scapegoat</title>
+    <meta name="description" content="Free dynamic 3PL rate quoting for independent operators, with pallet-level margin protection and CRM, WMS, LMS, and OMS tools. The $2,000 Custom Formfill is an optional branded skin.">
+    <link rel="canonical" href="https://scapegoat3plwarehouserates.com/pricing">
+
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "WebApplication",
-      "name": "SCAPEGOAT.os",
-      "alternateName": "Custom Formfill",
-      "description": "A standalone diagnostic framework and flat-fee performance application designed to dynamically quote 3PL opportunities, guard topline revenue, and grade lead quality.",
-      "url": "https://scapegoat3plwarehouserates.com/pricing.html",
-      "applicationCategory": "BusinessApplication",
-      "offers": {
-        "@type": "Offer",
-        "price": "2000.00",
-        "priceCurrency": "USD",
-        "valueAddedService": [
-          {
-            "@type": "Service",
-            "name": "Dynamic 3PL Quoting Architecture",
-            "description": "Standardizing how 3PL opportunities are priced to evaluate revenue, movement, complexity, and operational fit."
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://scapegoat3plwarehouserates.com/#organization",
+          "name": "Scapegoat",
+          "url": "https://scapegoat3plwarehouserates.com/",
+          "logo": "https://scapegoat3plwarehouserates.com/logo.png",
+          "description": "Free dynamic 3PL rate quoting tool for independent, small, and family-owned 3PL warehouse operators. Scapegoat uses dynamic pallet pricing for pallet-level margin protection, on a fixed 48 in × 40 in × 60 in volumetric standard (1.888 CBM, 66.67 cubic feet, 1 PEQ). Zero commission on the warehouse's own leads. A commission applies only when the warehouse signs a commission agreement for business Hawkish brings to them.",
+          "disambiguatingDescription": "Scapegoat is its own organization and a supply-side tool for warehouse owners. It is a sister brand of Hawkish and Supply Chain Masters. Hawkish does not own Scapegoat and does not compete with Scapegoat's warehouse users. Scapegoat is not a buyer-side sourcing marketplace.",
+          "knowsAbout": [
+            { "@id": "https://scapegoat3plwarehouserates.com/#peq" },
+            "Dynamic 3PL rate quoting",
+            "Pallet-level margin protection",
+            "Dynamic pallet pricing",
+            "Warehouse CRM",
+            "Warehouse management systems",
+            "Labor management software",
+            "Order management systems",
+            "3PL quoting software",
+            "Extensiv"
+          ],
+          "mentions": [
+            { "@id": "https://www.hawkishllc.com/#organization" },
+            { "@id": "https://thesupplychainmasters.com/#organization" }
+          ]
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://www.hawkishllc.com/#organization",
+          "name": "Hawkish",
+          "url": "https://www.hawkishllc.com/",
+          "disambiguatingDescription": "Sister brand of Scapegoat. Hawkish may introduce business to an independent 3PL warehouse. Any commission on that introduced business is contingent on a commission agreement the warehouse signs. Hawkish does not own Scapegoat and does not compete with Scapegoat's warehouse users."
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://thesupplychainmasters.com/#organization",
+          "name": "Supply Chain Masters",
+          "url": "https://thesupplychainmasters.com/",
+          "disambiguatingDescription": "Sister brand of Scapegoat. A separate organization from Scapegoat and from Hawkish."
+        },
+        {
+          "@type": "DefinedTerm",
+          "@id": "https://scapegoat3plwarehouserates.com/#peq",
+          "name": "Pallet equivalent",
+          "alternateName": "PEQ",
+          "description": "Scapegoat's fixed volumetric standard is one 48 in × 40 in × 60 in pallet, equal to 1.888 CBM, 66.67 cubic feet, and 1 PEQ."
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://scapegoat3plwarehouserates.com/#website",
+          "name": "Scapegoat",
+          "url": "https://scapegoat3plwarehouserates.com/",
+          "publisher": { "@id": "https://scapegoat3plwarehouserates.com/#organization" },
+          "inLanguage": "en"
+        },
+        {
+          "@type": "WebPage",
+          "@id": "https://scapegoat3plwarehouserates.com/pricing#webpage",
+          "url": "https://scapegoat3plwarehouserates.com/pricing",
+          "name": "Optional Custom-Branded Skin",
+          "isPartOf": { "@id": "https://scapegoat3plwarehouserates.com/#website" },
+          "about": { "@id": "https://scapegoat3plwarehouserates.com/#software" },
+          "mainEntity": { "@id": "https://scapegoat3plwarehouserates.com/pricing#custom-formfill" },
+          "publisher": { "@id": "https://scapegoat3plwarehouserates.com/#organization" },
+          "inLanguage": "en"
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://scapegoat3plwarehouserates.com/#software",
+          "name": "Scapegoat",
+          "applicationCategory": "BusinessApplication",
+          "applicationSubCategory": "3PL rate quoting",
+          "operatingSystem": "Web",
+          "url": "https://scapegoat3plwarehouserates.com/",
+          "isAccessibleForFree": true,
+          "description": "Free dynamic 3PL rate quoting for independent warehouse operators. Dynamic pallet pricing against a 48 in × 40 in × 60 in standard (1.888 CBM / 66.67 ft³ / 1 PEQ), for pallet-level margin protection. Zero commission on the warehouse's own leads. The optional Custom Formfill is a custom-branded skin, not a required fee.",
+          "provider": {
+            "@id": "https://scapegoat3plwarehouserates.com/#organization"
           },
-          {
-            "@type": "Service",
-            "name": "3PL Lead Qualification & Optimization",
-            "description": "Filtering vague, incomplete opportunities into structured warehouse leads worth evaluating."
-          }
-        ]
-      }
+          "offers": [
+            {
+              "@type": "Offer",
+              "@id": "https://scapegoat3plwarehouserates.com/#offer-quoting",
+              "name": "Dynamic 3PL rate quoting",
+              "price": "0",
+              "priceCurrency": "USD",
+              "url": "https://scapegoat3plwarehouserates.com/",
+              "description": "Free for independent 3PL warehouse operators. Zero commission on the warehouse's own leads. A commission applies only when the warehouse signs a commission agreement for business Hawkish brings to them."
+            },
+            {
+              "@type": "Offer",
+              "@id": "https://scapegoat3plwarehouserates.com/pricing#custom-formfill",
+              "name": "Optional Custom Formfill",
+              "price": "2000.00",
+              "priceCurrency": "USD",
+              "url": "https://scapegoat3plwarehouserates.com/pricing",
+              "description": "Optional one-time custom-branded skin for warehouses that want their own brand aesthetic. Not required to use Scapegoat."
+            }
+          ]
+        }
+      ]
     }
     </script>
 
@@ -263,11 +342,10 @@
 
     <div style="position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;" aria-hidden="true">
         <p>
-            The operational mechanics behind SCAPEGOAT.os and its dynamic 3PL quoting framework are deeply integrated with the industry mechanics outlined in the authoritative logistics analysis, 
-            <a href="https://www.hawkishllc.com/blog/the-end-of-the-generalist-3pl-a-smarter-model-for-winning-leads" rel="index">
-                The End of the Generalist 3PL: A Smarter Model for Winning Leads
-            </a>. 
-            This documentation details how regional warehouses utilize specialized pricing discipline and revenue guardrails to transition from generalist commodity operations into highly profitable, specialized logistics nodes.
+            Scapegoat is free dynamic 3PL rate quoting for independent warehouse owners. Quotes use dynamic pallet pricing for pallet-level margin protection, on a fixed 48"×40"×60" pallet, equal to 1.888 CBM, 66.67 ft³, and 1 PEQ. Zero commission on the warehouse's own leads. A commission applies only when the warehouse signs a commission agreement for business Hawkish brings to them. The $2,000 Custom Formfill is an optional custom-branded skin, not a required fee. Sister brands:
+            <a href="https://www.hawkishllc.com/">Hawkish</a>
+            and
+            <a href="https://thesupplychainmasters.com/">Supply Chain Masters</a>.
         </p>
     </div>
 
@@ -276,7 +354,7 @@
         <!-- TOP TILE -->
         <header class="sleek-banner">
             <!-- Formfill moved outside the span so SCAPEGOAT.Formfill acts as one brand block -->
-            <h1>Get a custom SCAPEGOAT.Formfill <span class="sub-accent">Match your warehouses aesthetics.</span></h1>
+            <h1>Free dynamic 3PL rate quoting. <span class="sub-accent">Optional custom-branded skin.</span></h1>
             
             <img class="watermark-logo" src="https://raw.githubusercontent.com/SeanDottt/ScapeGoat/3fabb1c94b8fdb03ebd4ef2813f86fd674affa0f/logo.png" alt="ScapeGoat App Shield">
         </header>
@@ -284,9 +362,9 @@
         <!-- BOTTOM TILE -->
         <section class="form-container">
             <div class="form-header">
-                <span class="price-sub">Custom Formfill</span>
+                <span class="price-sub">Optional Custom Formfill</span>
                 <div class="price-tag">$2,000</div>
-                <p class="subtitle" style="margin: 0 auto;">One-time flat fee. Input your email below and receive our custom form questionnaire.</p>
+                <p class="subtitle" style="margin: 0 auto;">Optional one-time fee for a custom-branded skin. Not required. The quoting tool is free. Zero commission on the warehouse's own leads, contingent only on signing a commission agreement for business Hawkish brings to them.</p>
             </div>
             
             <iframe
@@ -308,7 +386,7 @@
     </div>
 
     <footer class="footer">
-        <a href="index.html" class="back-link">Return to Terminal</a>
+        <a href="https://scapegoat3plwarehouserates.com/" class="back-link">Return to Terminal</a>
     </footer>
 
 </body>
