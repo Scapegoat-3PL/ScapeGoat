@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Scapegoat / Hawkish - Industrial Terminal Deck</title>
+<title>Scapegoat FAQ draft</title>
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://scapegoat3plwarehouserates.com/faq">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@700;800;900&family=Space+Grotesk:wght@500;700;800;900&display=swap');
 
@@ -382,7 +384,7 @@
       </div>
 
       <div class="info-box highlight">
-        <div class="box-tag accent">Dynamic Quoting (Hawkish Way)</div>
+        <div class="box-tag accent">Dynamic Quoting (Scapegoat Way)</div>
         <h3>Automatically Lock In Target Margins</h3>
         <p>
           The system dynamically adjusts storage and service pricing to hit your building's baseline financial goals automatically.
