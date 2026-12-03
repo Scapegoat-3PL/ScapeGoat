@@ -1,7 +1,8 @@
 // Opportunity-scoped editing. Does not call live pricing or email systems.
 export const SECTIONS = Object.freeze(["section_2_inbound_rows","section_3_storage_rows","section_4_outbound_rows","section_5_misc_rows"]);
 const copy=o=>structuredClone(o);
-const amount=v=>{if(v===""||v===null||v===undefined||!Number.isFinite(Number(v))||Number(v)<0||Number(v)>1e9)throw Error("Invalid non-negative rate");return Math.round(Number(v)*100)/100};
+const isCubic=id=>/^storage_cuft_(base|longterm)$/.test(id);
+const amount=(v,precision=2)=>{if(v===""||v===null||v===undefined||!Number.isFinite(Number(v))||Number(v)<0||Number(v)>1e9)throw Error("Invalid non-negative rate");const scale=10**precision;return Math.round(Number(v)*scale)/scale};
 const validate=(d,s)=>{if(!d||d.status!=="draft")throw Error("Quote is not editable");if(s&&!SECTIONS.includes(s))throw Error("Unknown rate category")};
 const dirty=d=>{d.calculation_status="needs_reconciliation";d.reconciled_totals=null;d.reprice_result=null;return d};
 export function newDraft({quote_id,hwk_id,warehouse_id,baseline_payload}){
@@ -12,7 +13,8 @@ export function newDraft({quote_id,hwk_id,warehouse_id,baseline_payload}){
 export function changeRate(source,section,id,rate){
  validate(source,section);const d=copy(source),row=d.current_payload[section].find(r=>r.field_name===id);
  if(!row)throw Error("Unknown rate line");
- row.cost=amount(rate);d.manual_overrides[section+":"+id]={cost:row.cost};
+ row.cost=amount(rate,isCubic(id)?4:2);d.manual_overrides[section+":"+id]={cost:row.cost};
+ if(id==="storage_cuft_base"){const lt=d.current_payload[section].find(r=>r.field_name==="storage_cuft_longterm");if(lt&&!d.manual_overrides[section+":storage_cuft_longterm"])lt.cost=amount(row.cost*1.5,4);}
  const custom=d.custom_items.find(x=>x.id===id);if(custom)custom.cost=row.cost;
  return dirty(d);
 }
@@ -21,6 +23,7 @@ export function resetRate(source,section,id){
  const original=d.baseline_payload[section].find(r=>r.field_name===id),row=d.current_payload[section].find(r=>r.field_name===id);
  if(!original||!row)throw Error("Only generated rates can be reset");
  row.cost=original.cost;row.assumption=original.assumption;delete d.manual_overrides[section+":"+id];
+ if(id==="storage_cuft_base"){const lt=d.current_payload[section].find(r=>r.field_name==="storage_cuft_longterm");if(lt&&!d.manual_overrides[section+":storage_cuft_longterm"])lt.cost=amount(row.cost*1.5,4);}
  return dirty(d);
 }
 export function addLine(source,{id,section,description,rate,unit,frequency,quantity=null,assumption=""}){
@@ -91,6 +94,7 @@ export function getForecastQuantity(d,section,id){
   inbound_container_min:conIn,
   storage_pallet_base:n(s3.Storage_Qty,s3.storage_pallet_equivalent,p.section_1_static?.storage_pallet_equivalent),
   SQFT_rate:n(s3.Storage_Qty),
+  storage_cuft_base:n(s3.Storage_Qty,s3.storage_volume_cuft),
   b2c_order_fee:dtcOrders,
   b2c_unit_pick:m(dtcOrders,units),
   b2b_order_fee:b2bOrders,
@@ -114,6 +118,7 @@ export function changeQuantity(source,section,id,quantity){
   case "b2b_pallet_out":pc.pallets_per_order=divide(q,pc.pallet_vol);break;
   case "storage_pallet_base":s3.Storage_Qty=q;s3.storage_pallet_equivalent=q;p.section_1_static.storage_pallet_equivalent=q;break;
   case "SQFT_rate":s3.Storage_Qty=q;break;
+  case "storage_cuft_base":s3.Storage_Qty=q;s3.storage_volume_cuft=q;s3.storage_pallet_equivalent=q/(115200/1728);p.section_1_static.storage_pallet_equivalent=s3.storage_pallet_equivalent;break;
   case "inbound_container_min":s2.container_avg_inbound_qty_per_month=q;break;
   case "master_carton_in":s2.container_avg_qty_per_inbound=divide(q,s2.container_avg_inbound_qty_per_month);break;
   case "inbound_pallet":s2.pallet_avg_inbound_qty_per_month=divide(q,s2.pallet_avg_qty_per_inbound);break;

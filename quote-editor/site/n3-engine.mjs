@@ -454,10 +454,13 @@ const isSqftStorage =
     );
 
 
+const isCuftStorage = s3.storage_billing_uom === "CUFT";
+if (isCuftStorage && (s3.storage_cuft_base == null || s3.storage_cuft_base === "" || !Number.isFinite(Number(s3.storage_cuft_base)) || Number(s3.storage_cuft_base)<0)) throw Error("Cubic foot storage rate missing or invalid");
+const storageRound = v => isCuftStorage ? Number(num(v,0).toFixed(4)) : round2(v);
 const rStorageOrig =
     num(
 
-        isSqftStorage
+        isCuftStorage ? s3.storage_cuft_base : isSqftStorage
 
             ? (
                 s3.SQFT_rate ||
@@ -485,7 +488,7 @@ const storageQtyRaw =
 const calculatedStorageRevenue =
     round2(
 
-        isSqftStorage
+        (isSqftStorage || isCuftStorage)
 
             ? storageQtyRaw *
                 rStorageOrig
@@ -503,7 +506,7 @@ const storedStorageRevenue =
 
 
 const R_storage_nat =
-    calculatedStorageRevenue > 0
+    (isCuftStorage || calculatedStorageRevenue > 0)
 
         ? calculatedStorageRevenue
 
@@ -1207,13 +1210,14 @@ const rInContainerMinNew =
 // STORAGE
 // ------------------------------------------------
 
-const rStorageNew =
-    round2(
+const scaledStorageRate =
+    storageRound(
 
         rStorageOrig *
 
         storageFactor
     );
+const rStorageNew = isCuftStorage ? Math.max(scaledStorageRate, Math.ceil((rStorageOrig*0.7-1e-10)*10000)/10000) : scaledStorageRate;
 
 
 
@@ -1418,7 +1422,7 @@ const finalInboundRevenue =
 const finalStorageRevenue =
     round2(
 
-        isSqftStorage
+        (isSqftStorage || isCuftStorage)
 
             ? storageQtyRaw *
                 rStorageNew
@@ -1744,7 +1748,13 @@ const newRates = {
 // STORAGE RATE OUTPUTS
 // ================================================================
 
-if (
+if (isCuftStorage) {
+    newRates.storage_cuft_base_original = storageRound(rStorageOrig);
+    newRates.storage_cuft_base_new = rStorageNew;
+    newRates.storage_cuft_longterm_original = storageRound(rStorageOrig * 1.5);
+    newRates.storage_cuft_longterm_new = storageRound(rStorageNew * 1.5);
+}
+else if (
     isSqftStorage
 ) {
 
@@ -1936,11 +1946,12 @@ return [{
 
 
             storage_pallet_base:
-                rStorageNew,
+                isCuftStorage ? s3.storage_pallet_base : rStorageNew,
+            ...(isCuftStorage ? {storage_cuft_base:rStorageNew,storage_cuft_longterm:storageRound(rStorageNew*1.5)} : {}),
 
 
             r_st_original:
-                round2(
+                storageRound(
                     rStorageOrig
                 ),
 
@@ -1964,7 +1975,7 @@ return [{
 
 
             storage_pallet_longterm:
-                isSqftStorage
+                (isSqftStorage || isCuftStorage)
 
                     ? s3.storage_pallet_longterm
 
@@ -1977,7 +1988,7 @@ return [{
 
 
             storage_pallet_longterm_new:
-                isSqftStorage
+                (isSqftStorage || isCuftStorage)
 
                     ? s3.storage_pallet_longterm_new
 

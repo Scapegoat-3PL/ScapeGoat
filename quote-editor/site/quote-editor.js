@@ -20,7 +20,7 @@ function lineView(r){
  if(r.custom)desc.append(el("span","tag","CUSTOM ITEM"));
  const unit=el("span","sub line-unit",r.billing_unit||"Per service");
  wrapper.append(desc,unit);
- const input=el("input");input.type="number";input.min="0";input.step=".01";input.value=r.cost;input.disabled=busy||quote.status!=="draft";
+ const input=el("input");input.type="number";input.min="0";input.step=/^storage_cuft_(base|longterm)$/.test(r.field_name)?".0001":".01";input.value=r.cost;input.disabled=busy||quote.status!=="draft";
  input.setAttribute("aria-label","Rate for "+(r.display_label||r.field_name));
  input.addEventListener("change",()=>{try{staged({type:"edit_rate",section:r.section,field_name:r.field_name,rate:input.value},changeRate(quote,r.section,r.field_name,input.value),"Only this rate changed; no RPP redistribution.");}catch(e){notice(e.message);render()}});
  const q=el("input");q.type="number";q.min="0";q.step=".01";q.placeholder="As needed";q.value=r.forecast_quantity??"";

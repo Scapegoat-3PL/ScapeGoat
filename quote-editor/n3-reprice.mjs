@@ -14,12 +14,14 @@ import {runN4} from "./n4-engine.mjs";
 import {renderExistingN5Proposal} from "./n5-proposal-renderer.mjs";
 import {quotePayload} from "./quote-release.mjs";
 const round2=n=>Math.round((Number(n)+Number.EPSILON)*100)/100;
+const roundRate=(k,n)=>k==="storage_cuft_base"?Math.round((Number(n)+Number.EPSILON)*10000)/10000:round2(n);
 const candidates=[
  {section:"section_2_inbound_rows",name:"inbound_pallet",sectionName:"inbound"},
  {section:"section_2_inbound_rows",name:"master_carton_in",sectionName:"inbound"},
  {section:"section_2_inbound_rows",name:"inbound_container_min",sectionName:"inbound"},
  {section:"section_3_storage_rows",name:"storage_pallet_base",sectionName:"storage"},
  {section:"section_3_storage_rows",name:"SQFT_rate",sectionName:"storage"},
+ {section:"section_3_storage_rows",name:"storage_cuft_base",sectionName:"storage"},
  {section:"section_4_outbound_rows",name:"b2c_order_fee",sectionName:"outbound"},
  {section:"section_4_outbound_rows",name:"b2c_unit_pick",sectionName:"outbound"},
  {section:"section_4_outbound_rows",name:"b2b_order_fee",sectionName:"outbound"},
@@ -36,6 +38,7 @@ function nestedCost(p,key,value){
   case "inbound_container_min":s2.inbound_container_min=value;break;
   case "storage_pallet_base":s3.storage_pallet_base=value;break;
   case "SQFT_rate":s3.SQFT_rate=value;break;
+  case "storage_cuft_base":s3.storage_cuft_base=value;break;
   case "b2c_order_fee":dtc.b2c_order_fee=value;break;
   case "b2c_unit_pick":dtc.b2c_unit_pick=value;break;
   case "b2b_order_fee":b2b.b2b_order_fee=value;break;
@@ -80,9 +83,9 @@ export function repriceQuote(source,newTarget){
   if(next.manual_overrides?.[c.section+":"+c.name])continue;
   if(!Number.isFinite(Number(current.cost))||Number(current.cost)<=0)continue;
   const n3Row=row(n4,c);
-  const min=round2(Math.max(0,Number(originalRow?.cost??current.cost)*0.7));
+  const min=c.name==="storage_cuft_base"?Math.ceil((Math.max(0,Number(originalRow?.cost??current.cost)*0.7)-1e-10)*10000)/10000:round2(Math.max(0,Number(originalRow?.cost??current.cost)*0.7));
   const n3Rate=n3Row&&Number.isFinite(Number(n3Row.cost))?Number(n3Row.cost):Number(current.cost);
-  const picked=Math.max(min,round2(n3Rate));
+  const picked=Math.max(min,roundRate(c.name,n3Rate));
   current.cost=picked;
   nestedCost(next.current_payload,c.name,picked);
   adjustable.push({...c,min,weight:Math.max(0.04,Number(weights[c.sectionName])||0.04),base:picked});
@@ -99,7 +102,7 @@ export function repriceQuote(source,newTarget){
      const r=row(next.current_payload,c);
      const relative=Math.max(0.01,c.weight);
      const rate=increase?c.base*(1+scale*relative):c.base*(1-scale*relative);
-     const adjusted=round2(Math.max(c.min,rate));
+     const adjusted=roundRate(c.name,Math.max(c.min,rate));
      r.cost=adjusted;
      nestedCost(next.current_payload,c.name,adjusted);
     }
@@ -125,6 +128,7 @@ export function repriceQuote(source,newTarget){
   const preferred=Math.abs(lo-targetRevenue)<=Math.abs(hi-targetRevenue)?loRates:hiRates;
   adjustable.forEach((c,i)=>{const v=preferred[i];row(next.current_payload,c).cost=v;nestedCost(next.current_payload,c.name,v)});
  }
+ const base=next.current_payload.section_3_storage_rows?.find(r=>r.field_name==="storage_cuft_base"),lt=next.current_payload.section_3_storage_rows?.find(r=>r.field_name==="storage_cuft_longterm");if(base&&lt&&!next.manual_overrides?.["section_3_storage_rows:storage_cuft_longterm"]){lt.cost=roundRate("storage_cuft_base",base.cost*1.5);next.current_payload.section_3_storage.storage_cuft_longterm=lt.cost;}
  const achievedRevenue=n5Revenue(next);
  const achievedRpp=round2(achievedRevenue/peq);
  const residual=round2(target-achievedRpp);

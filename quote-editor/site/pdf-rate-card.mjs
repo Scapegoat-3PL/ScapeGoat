@@ -18,6 +18,7 @@ const stamp=v=>new Intl.DateTimeFormat("en-US",{year:"numeric",month:"short",day
  timeZone:"America/Los_Angeles"}).format(new Date(v));
 const UNIT={inbound_pallet:"Per pallet",master_carton_in:"Per carton",inbound_container_min:"Per container",
  storage_pallet_base:"Per pallet / month",storage_pallet_longterm:"Per pallet / month",
+ storage_cuft_base:"Per CUFT / month",storage_cuft_longterm:"Per CUFT / month",
  SQFT_rate:"Per sq. ft. / month",b2c_order_fee:"Per order",b2c_unit_pick:"Per unit",
  b2b_order_fee:"Per order",b2b_carton_pick_fee:"Per carton",b2b_pallet_out:"Per pallet",bol_fee:"Per BOL"};
 export function acceptanceUrl(hwkId){
@@ -123,7 +124,7 @@ export function createRateCardPdf(quote,revision,{jsPDF,enableAcceptance=false}=
   b.forEach((v,i)=>text(v,col.service,y+15+14*a.length+10*i,{size:7.6,color:SLATE}));
   const unit=clean(r.billing_unit||UNIT[r.field_name]||"Per service");
   text(unit,col.unit,y+15,{size:8.2,color:SLATE});
-  text(dollars(r.cost),col.rate,y+15,{size:9,bold:true,align:"right"});
+  text(/^storage_cuft_(base|longterm)$/.test(r.field_name)?"$"+Number(r.cost).toFixed(4):dollars(r.cost),col.rate,y+15,{size:9,bold:true,align:"right"});
   const q=r.forecast_quantity==null?"As needed":quantity(r.forecast_quantity);
   text(q,col.qty,y+15,{size:8.2,color:r.forecast_quantity==null?SLATE:INK,align:"right"});
   text(r.value==null?"-":dollars(r.value),col.value,y+15,{size:8.4,bold:r.value!=null,align:"right"});

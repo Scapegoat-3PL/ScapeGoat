@@ -115,16 +115,23 @@ inboundRows = inboundRows.filter(row => row.cost > 0);
 const storageType = (s3.storage_type || s1.storage_type || "Pallet").toString().toUpperCase();
 const isSqftStorage = storageType.includes("SQFT") || storageType.includes("SQUARE");
 
-const originalStorageBase = toNumber(s3.storage_pallet_base, toNumber(s3.SQFT_rate, 0));
+const isCuftStorage = s3.storage_billing_uom === "CUFT";
+const storageRound = v => isCuftStorage ? Number(toNumber(v,0).toFixed(4)) : round2(v);
+const originalStorageBase = isCuftStorage ? toNumber(s3.r_st_original, toNumber(s3.storage_cuft_base,0)) : toNumber(s3.storage_pallet_base, toNumber(s3.SQFT_rate, 0));
 const n3StorageRate = parseFloat(s3.r_st_new);
-const rateCardStorageRate = isSqftStorage ? input.new_rate_card?.SQFT_rate_new : input.new_rate_card?.storage_pallet_base_new;
+const rateCardStorageRate = isCuftStorage ? input.new_rate_card?.storage_cuft_base_new : isSqftStorage ? input.new_rate_card?.SQFT_rate_new : input.new_rate_card?.storage_pallet_base_new;
 
-const currentStorageBase = round2(Number.isFinite(n3StorageRate) ? n3StorageRate : toNumber(rateCardStorageRate, originalStorageBase));
-const currentLongterm = round2(currentStorageBase * 1.5);
+const currentStorageBase = storageRound(Number.isFinite(n3StorageRate) ? n3StorageRate : toNumber(rateCardStorageRate, originalStorageBase));
+const currentLongterm = storageRound(currentStorageBase * 1.5);
 
 let storageRows = [];
 
-if (isSqftStorage) {
+if (isCuftStorage) {
+    storageRows = [
+        {field_name:"storage_cuft_base",display_label:"Monthly cubic foot storage",billing_unit:"CUFT / month",cost:currentStorageBase,assumption:"Per cubic foot per month."},
+        {field_name:"storage_cuft_longterm",display_label:"Long-term cubic foot storage",billing_unit:"CUFT / month",cost:currentLongterm,assumption:"Per cubic foot per month over 90 days."}
+    ];
+} else if (isSqftStorage) {
     storageRows = [{ field_name: "SQFT_rate", cost: currentStorageBase, assumption: cleanAssumption(s3.SQFT_rate_assumptions || s3.storage_pallet_base_assumptions) }];
 } else {
     storageRows = [
@@ -231,10 +238,11 @@ const synchronizedInbound = {
 
 const synchronizedStorage = {
     ...s3,
-    storage_pallet_base: currentStorageBase,
+    storage_pallet_base: isCuftStorage ? s3.storage_pallet_base : currentStorageBase,
+    ...(isCuftStorage ? {storage_cuft_base:currentStorageBase,storage_cuft_longterm:currentLongterm} : {}),
     r_st_new: currentStorageBase,
-    storage_pallet_longterm: isSqftStorage ? s3.storage_pallet_longterm : currentLongterm,
-    storage_pallet_longterm_new: isSqftStorage ? s3.storage_pallet_longterm_new : currentLongterm
+    storage_pallet_longterm: (isSqftStorage || isCuftStorage) ? s3.storage_pallet_longterm : currentLongterm,
+    storage_pallet_longterm_new: (isSqftStorage || isCuftStorage) ? s3.storage_pallet_longterm_new : currentLongterm
 };
 
 if (isSqftStorage) synchronizedStorage.SQFT_rate = currentStorageBase;
@@ -249,7 +257,12 @@ const finalNewRateCard = {
     inbound_container_min_new: finalContainerMinRate
 };
 
-if (isSqftStorage) {
+if (isCuftStorage) {
+    finalNewRateCard.storage_cuft_base_original=storageRound(originalStorageBase);
+    finalNewRateCard.storage_cuft_base_new=currentStorageBase;
+    finalNewRateCard.storage_cuft_longterm_original=storageRound(originalStorageBase*1.5);
+    finalNewRateCard.storage_cuft_longterm_new=currentLongterm;
+} else if (isSqftStorage) {
     finalNewRateCard.SQFT_rate_original = round2(originalStorageBase);
     finalNewRateCard.SQFT_rate_new = currentStorageBase;
 } else {

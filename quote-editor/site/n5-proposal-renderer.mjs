@@ -192,7 +192,7 @@ return items.map(item => {
                 fieldName,
 
             cost:
-                round2(cost),
+                /^storage_cuft_(base|longterm)$/.test(fieldName) ? Number(toNumber(cost,0).toFixed(4)) : round2(cost),
 
             assumption:
                 cleanAssumption(
@@ -218,9 +218,8 @@ return items.map(item => {
                     fieldName.toLowerCase()
             );
 
-        return found
-            ? round2(found.cost)
-            : round2(fallback);
+        const value=found ? found.cost : fallback;
+        return /^storage_cuft_(base|longterm)$/.test(fieldName) ? Number(toNumber(value,0).toFixed(4)) : round2(value);
     };
 
 
@@ -305,6 +304,7 @@ return items.map(item => {
             : [];
 
 
+    const isCuftStorage = s3.storage_billing_uom === "CUFT";
     const storageType =
         (
             s1.storage_type ||
@@ -404,7 +404,7 @@ return items.map(item => {
 
 
         const fallbackRate =
-            isSQFT
+            isCuftStorage ? toNumber(s3.storage_cuft_base,0) : isSQFT
                 ? toNumber(
                     s3.SQFT_rate_new ||
                     s3.SQFT_rate ||
@@ -422,13 +422,13 @@ return items.map(item => {
         stTableRows = [
 
             row(
-                isSQFT
+                isCuftStorage ? "storage_cuft_base" : isSQFT
                     ? "SQFT_rate"
                     : "storage_pallet_base",
 
                 fallbackRate,
 
-                isSQFT
+                isCuftStorage ? "Per cubic foot per month." : isSQFT
                     ? (
                         s3.SQFT_rate_assumptions ||
                         s3.storage_pallet_base_assumptions
@@ -974,7 +974,7 @@ return items.map(item => {
 
 
     const storageFieldName =
-        isSqftStorage
+        isCuftStorage ? "storage_cuft_base" : isSqftStorage
             ? "SQFT_rate"
             : "storage_pallet_base";
 
@@ -984,8 +984,7 @@ return items.map(item => {
             stTableRows,
             storageFieldName,
 
-            s3.r_st_new ||
-            s3.storage_pallet_base ||
+            (isCuftStorage ? s3.storage_cuft_base : s3.r_st_new || s3.storage_pallet_base) ||
             s3.SQFT_rate ||
             0
         );
@@ -999,7 +998,7 @@ return items.map(item => {
 
 
     const storageLogic =
-        isSqftStorage
+        isCuftStorage ? `Logic: Space Allocation (${stVol.toLocaleString()} CUFT) × $${stRate.toFixed(4)} per CUFT = <strong>${fmt(explicitVisualStorageTotal)} Est. Monthly</strong>` : isSqftStorage
 
             ? `Logic: Space Allocation (${stVol.toLocaleString()} SQFT) × ${fmt(stRate)} per SQFT = <strong>${fmt(explicitVisualStorageTotal)} Est. Monthly</strong>`
 
@@ -1300,9 +1299,9 @@ return items.map(item => {
                 itemRow => {
 
                     return `<tr>
-                        <td style="padding:14px 12px;font-weight:700;color:#1A202C;font-size:11px;border-bottom:2px solid #1A202C;letter-spacing:0.5px;width:55%;text-align:left;">${escapeHtml(formatLabel(itemRow.field_name))}</td>
+                        <td style="padding:14px 12px;font-weight:700;color:#1A202C;font-size:11px;border-bottom:2px solid #1A202C;letter-spacing:0.5px;width:55%;text-align:left;">${escapeHtml(itemRow.field_name==="storage_cuft_base"?"MONTHLY CUBIC FOOT STORAGE":itemRow.field_name==="storage_cuft_longterm"?"LONG-TERM CUBIC FOOT STORAGE":formatLabel(itemRow.field_name))}</td>
 
-                        <td style="padding:14px 12px;font-weight:900;color:#1A202C;font-size:14px;border-bottom:2px solid #1A202C;text-align:center;width:20%;">${fmt(itemRow.cost)}</td>
+                        <td style="padding:14px 12px;font-weight:900;color:#1A202C;font-size:14px;border-bottom:2px solid #1A202C;text-align:center;width:20%;">${/^storage_cuft_(base|longterm)$/.test(itemRow.field_name)?"$"+toNumber(itemRow.cost,0).toFixed(4)+" / CUFT":fmt(itemRow.cost)}</td>
 
                         <td style="padding:14px 12px;color:#718096;font-size:10px;border-bottom:2px solid #1A202C;line-height:1.4;font-weight:500;width:25%;text-align:left;">${escapeHtml(itemRow.assumption)}</td>
                     </tr>`;
