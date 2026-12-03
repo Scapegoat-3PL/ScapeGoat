@@ -1,3 +1,4 @@
 ScapeGoat Opportunity Rate Card Editor — isolated Cloudflare Workers preview
 Source branch: feature/opportunity-quote-editor
 Preview only. No production quoting, email, or Supabase writes are enabled.
+volumetric-storage-release=6f4eddb437e5b605410b5b725a7ccf1ecdf6188e
