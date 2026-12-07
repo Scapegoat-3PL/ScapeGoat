@@ -1,0 +1,88 @@
+name: IndexNow
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for deploy, then submit sitemap URLs
+        env:
+          HOST: scapegoat3plwarehouserates.com
+          KEY: 8ddfdabeca2bb7aad724fa809c34a7b1
+        run: |
+          set -euo pipefail
+
+          key_url="https://${HOST}/${KEY}.txt"
+          sitemap_url="https://${HOST}/sitemap.xml"
+          deadline=$((SECONDS + 300))
+          attempt=0
+
+          while true; do
+            attempt=$((attempt + 1))
+            body="$(curl -fsS --max-time 20 -H "Cache-Control: no-cache" "$key_url" || true)"
+            normalized="$(printf '%s' "$body" | tr -d '[:space:]')"
+            if [ "$normalized" = "$KEY" ]; then
+              echo "Key file is live: ${key_url}"
+              break
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Timed out waiting for ${key_url} to return the key"
+              exit 1
+            fi
+            echo "Attempt ${attempt}: key file not live yet"
+            sleep 15
+          done
+
+          curl -fsS --max-time 30 -H "Cache-Control: no-cache" "$sitemap_url" -o /tmp/sitemap.xml
+
+          python3 - << 'PY'
+          import json
+          import os
+          import re
+          import sys
+
+          host = os.environ["HOST"]
+          key = os.environ["KEY"]
+          with open("/tmp/sitemap.xml", encoding="utf-8") as fh:
+              xml = fh.read()
+
+          urls = re.findall(r"<loc>\s*([^<]+?)\s*</loc>", xml)
+          if not urls:
+              sys.stderr.write("No <loc> URLs found in sitemap\n")
+              sys.exit(1)
+
+          payload = {
+              "host": host,
+              "key": key,
+              "keyLocation": f"https://{host}/{key}.txt",
+              "urlList": urls,
+          }
+          with open("/tmp/indexnow.json", "w", encoding="utf-8") as fh:
+              json.dump(payload, fh, separators=(",", ":"))
+              fh.write("\n")
+
+          print(f"urlList count: {len(urls)}")
+          for url in urls:
+              print(url)
+          PY
+
+          status="$(curl -sS --max-time 60 -o /tmp/indexnow-response.txt -w "%{http_code}" \
+            -X POST "https://api.indexnow.org/indexnow" \
+            -H "Content-Type: application/json; charset=utf-8" \
+            --data-binary @/tmp/indexnow.json)"
+
+          echo "HTTP status: ${status}"
+          cat /tmp/indexnow-response.txt
+          printf '\n'
+
+          if [ "$status" != "200" ] && [ "$status" != "202" ]; then
+            exit 1
+          fi
