@@ -1,0 +1,16 @@
+{
+  "appId": "com.scapegoat3pl.commandcenter",
+  "appName": "Scapegoat",
+  "webDir": "web",
+  "server": {
+    "hostname": "localhost",
+    "androidScheme": "https",
+    "iosScheme": "capacitor"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "automatic"
+  }
+}
