@@ -1,0 +1,10 @@
+node_modules/
+web/
+android/.gradle/
+android/app/build/
+android/local.properties
+ios/App/DerivedData/
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
