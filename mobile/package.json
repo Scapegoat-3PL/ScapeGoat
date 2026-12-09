@@ -1,0 +1,23 @@
+{
+  "name": "scapegoat-command-center-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepareWeb": "node prepare-web.mjs",
+    "sync": "npm run prepareWeb && cap sync",
+    "android": "npm run prepareWeb && cap add android",
+    "ios": "npm run prepareWeb && cap add ios",
+    "check": "npm run prepareWeb && node --check web/native-bridge.js"
+  },
+  "dependencies": {
+    "@capacitor/core": "9.1.1",
+    "@capacitor/android": "9.1.1",
+    "@capacitor/ios": "9.1.1",
+    "@capacitor/browser": "9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.1",
+    "esbuild": "0.28.2"
+  }
+}
