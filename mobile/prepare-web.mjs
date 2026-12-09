@@ -1,0 +1,27 @@
+import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { build } from 'esbuild';
+import { execFileSync } from 'node:child_process';
+const here=dirname(fileURLToPath(import.meta.url)), root=resolve(here,'..'), web=resolve(here,'web');
+await mkdir(web,{recursive:true});
+let h=await readFile(resolve(root,'dashboard/index.html'),'utf8');
+function replaceExact(before,after){if(!h.includes(before))throw Error('Dashboard source changed; review native adapter: '+before);h=h.replace(before,after);}
+replaceExact('location.origin+"/"','"https://app.scapegoat3plwarehouserates.com/"');
+const editorStart=h.indexOf('function openOriginalEditor('), editorEnd=h.indexOf('function printQuote(',editorStart);
+if(editorStart<0||editorEnd<0)throw Error('Editor adapter not found');
+h=h.slice(0,editorStart)+`function openOriginalEditor(b,l,q){busy(b,async()=>{let j=await rpc("open_quote_editor",l.id,{quote_id:q.quote_id});let u=new URL(j.url);if(u.origin!=="https://rates.scapegoat3plwarehouserates.com"||u.searchParams.get("quote_id")!==q.quote_id||!u.hash.startsWith("#access_token="))throw new Error("Invalid editor authorization");if(!window.scapegoatNative?.isNative)throw new Error("Open the mobile application on a supported device.");await window.scapegoatNative.openEditor(u.href)})}\n`+h.slice(editorEnd);
+replaceExact('function printQuote(l,q){','function printQuote(l,q){if(window.scapegoatNative?.isNative){alert("Use the original rate card editor for production PDF downloads. Native printing is not available in this preview.");return;}');
+replaceExact('try{window.print()}finally{v.remove()}});','try{if(window.scapegoatNative?.isNative)alert("Native printing is not available in this preview.");else window.print()}finally{v.remove()}});');
+const inline=h.split('<script>')[1]?.split('</script>')[0];if(!inline)throw Error('Inline application script missing');
+const hash=createHash('sha256').update(inline).digest('base64');
+const csp="default-src 'none'; script-src 'self' 'sha256-"+hash+"'; style-src 'unsafe-inline'; connect-src https://dtmeaqjtreawxnlzkenq.supabase.co; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'";
+replaceExact('<head>','<head><meta http-equiv="Content-Security-Policy" content="'+csp+'">');
+replaceExact('</head>','<script type="module" src="/native-bridge.js"></script></head>');
+await writeFile(resolve(web,'index.html'),h);
+await copyFile(resolve(root,'logo.png'),resolve(web,'logo.png'));
+await copyFile(resolve(root,'dashboard/manifest.webmanifest'),resolve(web,'manifest.webmanifest'));
+execFileSync('python3',[resolve(root,'dashboard/generate_icons.py'),resolve(root,'logo.png'),web],{stdio:'inherit'});
+await build({entryPoints:[resolve(here,'native-bridge.mjs')],outfile:resolve(web,'native-bridge.js'),bundle:true,format:'esm',platform:'browser',minify:true});
+console.log('Bundled application assets and native bridge created.');
