@@ -3,7 +3,7 @@ begin;
 create function sg_wms.smartscan(p_warehouse text,p_action text,p_data jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare a uuid:=auth.uid();r text;lp sg_wms.lpns%rowtype;ln sg_wms.receipt_lines%rowtype;rec sg_wms.receipts%rowtype;
- loc sg_wms.locations%rowtype;v_id uuid;v_data jsonb;v_action text;v_scan text;
+ loc sg_wms.locations%rowtype;v_id uuid;v_data jsonb;v_action text;v_scan text; prior record; req uuid;
 begin
  select role into r from sg_wms.members where warehouse_id=p_warehouse and user_id=a;
  if a is null or r is null then raise exception 'WMS access not enabled' using errcode='42501';end if;
@@ -45,6 +45,22 @@ begin
  where o.warehouse_id=p_warehouse and o.status='packed')t));end if;
  if r='viewer' then raise exception 'Read-only role' using errcode='42501';end if;
  if p_action in ('pick','pack','ship') then return sg_wms.outbound(p_warehouse,p_action,p_data);end if;
+ req:=(p_data->>'request_id')::uuid;if req is null then raise exception 'Request ID required';end if;
+ if p_action in ('receive','putaway','move','count') then
+ if p_data ? 'location_id' then raise exception 'Scan destination instead of submitting location ID';end if;
+ -- Serialize identical retries before validating source scans that may have changed after a successful move.
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_warehouse||':smartscan:'||req::text,0));
+ if p_action in ('receive','putaway') then
+ select action,actor,payload,result into prior from sg_wms.inbound_events where warehouse_id=p_warehouse and request_id=req;
+ else
+ select action,actor,payload,result into prior from sg_wms.inventory_events where warehouse_id=p_warehouse and request_id=req;
+ end if;
+ if found then
+ if prior.actor<>a or prior.action<>(case when p_action='count' then 'submit_count' else p_action end) or
+ (case when p_action in ('putaway','move') then prior.payload-'location_id' else prior.payload end)<>p_data then raise exception 'Request ID already used';end if;
+ return prior.result||jsonb_build_object('replayed',true);
+ end if;
+ end if;
  if p_action='receive' then
  select * into ln from sg_wms.receipt_lines where warehouse_id=p_warehouse and id=(p_data->>'line_id')::uuid;
  if not found then raise exception 'Receipt line not found';end if;
