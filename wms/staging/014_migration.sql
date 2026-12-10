@@ -17,6 +17,7 @@ create function sg_wms.load_opening(p_warehouse text,p_batch uuid,m jsonb) retur
 language plpgsql security invoker set search_path='' as $$
 declare x jsonb;k text;c uuid;f uuid;i uuid;l uuid;receipt uuid;ln uuid;lp uuid;q bigint;total numeric:=0;n int:=0;v_code text;v_key text;v_received timestamptz;v_summary jsonb;
 begin
+ lock table sg_wms.customers,sg_wms.facilities in share row exclusive mode;
  -- Empty tenant gate prevents duplicate balances, old operational records, and blending of unrelated migrations.
  if exists(select 1 from sg_wms.customers where warehouse_id=p_warehouse) or exists(select 1 from sg_wms.facilities where warehouse_id=p_warehouse) then raise exception 'Opening migration requires an empty WMS warehouse';end if;
  if jsonb_typeof(m) is distinct from 'object' or m->>'schema_version' is distinct from '1' then raise exception 'Manifest schema_version 1 required';end if;
