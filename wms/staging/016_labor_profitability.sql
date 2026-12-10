@@ -83,7 +83,7 @@ begin
  storage as (select customer_id,sum(quantity) lpn_days from sg_wms.extra_billing_activity where warehouse_id=p_warehouse and activity='pallet_day' and service_date between v_from and v_to group by customer_id),
  coverage as (select count(distinct (created_at at time zone 'UTC')::date) days from sg_wms.billing_audit where warehouse_id=p_warehouse and action='capture_storage' and (created_at at time zone 'UTC')::date between v_from and v_to),
  unpriced as (select z.customer_id,count(*) missing from sg_wms.billable_sources z where z.warehouse_id=p_warehouse and z.service_date between v_from and v_to and not exists(select 1 from sg_wms.invoice_lines il where il.warehouse_id=z.warehouse_id and il.source_key=z.source_key) group by z.customer_id),
- pending as (select customer_id,count(*) n from sg_wms.labor_sessions where warehouse_id=p_warehouse and status in ('open','pending') and started_at<hi and coalesce(ended_at,now())>lo group by customer_id),
+ pending as (select customer_id,count(*) n from sg_wms.labor_sessions where warehouse_id=p_warehouse and status in ('open','pending') and started_at<hi and coalesce(ended_at,clock_timestamp())>lo group by customer_id),
  accounts as (select c.id customer_id,c.code,c.name,coalesce(rv.revenue,0) approved_revenue,round(coalesce(lc.amount,0),2) recorded_labor_cost,coalesce(dc.amount,0) recorded_other_cost,
  round(coalesce(rv.revenue,0)-coalesce(lc.amount,0)-coalesce(dc.amount,0),2) recorded_contribution,
  case when rv.revenue>0 then round(100*(rv.revenue-coalesce(lc.amount,0)-coalesce(dc.amount,0))/rv.revenue,2) end recorded_margin_pct,
@@ -100,6 +100,7 @@ begin
  'approved_hours',(select coalesce(sum(hours),0) from hgroup),
  'shipping',(select jsonb_build_object('shipped',count(*),'with_deadline',count(*) filter(where ship_by is not null),'on_time',count(*) filter(where ship_by is not null and shipped_at<=ship_by)) from sg_wms.orders where warehouse_id=p_warehouse and shipped_at>=lo and shipped_at<hi),
  'counts',(select jsonb_build_object('approved',count(*),'exact',count(*) filter(where expected=actual),'absolute_unit_variance',coalesce(sum(abs(actual-expected)),0)) from sg_wms.cycle_counts where warehouse_id=p_warehouse and status='approved' and reviewed_at>=lo and reviewed_at<hi),
+ 'dock_to_stock',(select jsonb_build_object('sample',count(*),'avg_hours',round(avg(extract(epoch from put.created_at-recv.created_at)/3600),2)) from sg_wms.inbound_events put join sg_wms.inbound_events recv on recv.warehouse_id=put.warehouse_id and recv.action='receive' and recv.result->>'id'=put.payload->>'lpn_id' where put.warehouse_id=p_warehouse and put.action='putaway' and put.created_at>=lo and put.created_at<hi and put.created_at>=recv.created_at),
  'storage_days',(select days from coverage)));
  end if;
  req:=(p_data->>'request_id')::uuid;if req is null then raise exception 'Request ID required';end if;
@@ -107,7 +108,7 @@ begin
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_warehouse||':labor',0));
  select * into prior from sg_wms.labor_audit where warehouse_id=p_warehouse and request_id=req;
  if found then if prior.actor<>a or prior.action<>p_action or prior.payload<>p_data then raise exception 'Request ID already used';end if;return prior.result||jsonb_build_object('replayed',true);end if;
- v_user:=(p_data->>'user_id')::uuid;v_customer:=(p_data->>'customer_id')::uuid;v_fac:=(p_data->>'facility_id')::uuid;v_activity:=p_data->>'activity';v_reason:=nullif(btrim(p_data->>'reason'),'');
+ v_user:=(p_data->>'user_id')::uuid;v_customer:=nullif(p_data->>'customer_id','')::uuid;v_fac:=(p_data->>'facility_id')::uuid;v_activity:=p_data->>'activity';v_reason:=nullif(btrim(p_data->>'reason'),'');
  if p_action='start' then
  if v_activity is null or v_activity not in ('receive','putaway','pick','pack','ship','move','count','vas','indirect') then raise exception 'Activity required';end if;
  insert into sg_wms.labor_sessions(warehouse_id,user_id,customer_id,facility_id,activity,started_at) values(p_warehouse,a,v_customer,v_fac,v_activity,clock_timestamp()) returning id into v_id;
