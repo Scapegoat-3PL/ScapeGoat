@@ -9,21 +9,21 @@ begin
  if a is null or r is null then raise exception 'WMS access not enabled' using errcode='42501';end if;
  if p_action='queue' then return jsonb_build_object('role',r,
  'receiving',(select coalesce(jsonb_agg(to_jsonb(t) order by reference,sku),'[]') from (
- select x.id,x.expected,x.received,rec.reference,rec.customer_id,rec.facility_id,c.code customer,f.code facility,i.sku,i.barcode,i.uom
- from sg_wms.receipt_lines x join sg_wms.receipts rec on rec.warehouse_id=x.warehouse_id and rec.id=x.receipt_id
+ select x.id,x.expected,x.received,rh.reference,rh.customer_id,rh.facility_id,c.code customer,f.code facility,i.sku,i.barcode,i.uom
+ from sg_wms.receipt_lines x join sg_wms.receipts rh on rh.warehouse_id=x.warehouse_id and rh.id=x.receipt_id
  join sg_wms.items i on i.warehouse_id=x.warehouse_id and i.id=x.item_id
- join sg_wms.customers c on c.warehouse_id=rec.warehouse_id and c.id=rec.customer_id
- join sg_wms.facilities f on f.warehouse_id=rec.warehouse_id and f.id=rec.facility_id
- where x.warehouse_id=p_warehouse and rec.status='open' and x.received<x.expected)t),
+ join sg_wms.customers c on c.warehouse_id=rh.warehouse_id and c.id=rh.customer_id
+ join sg_wms.facilities f on f.warehouse_id=rh.warehouse_id and f.id=rh.facility_id
+ where x.warehouse_id=p_warehouse and rh.status='open' and x.received<x.expected)t),
  'stock',(select coalesce(jsonb_agg(to_jsonb(t) order by code),'[]') from (
  select p.id,p.code,p.quantity,p.reserved,p.version,p.state,p.lot,p.expiry,p.location_id,l.code location_code,
- rec.facility_id,f.code facility,rec.reference,c.code customer,i.sku,i.barcode,i.uom,
+ rh.facility_id,f.code facility,rh.reference,c.code customer,i.sku,i.barcode,i.uom,
  exists(select 1 from sg_wms.cycle_counts cc where cc.warehouse_id=p.warehouse_id and cc.lpn_id=p.id and cc.status='pending') pending_count
  from sg_wms.lpns p join sg_wms.receipt_lines x on x.warehouse_id=p.warehouse_id and x.id=p.line_id
- join sg_wms.receipts rec on rec.warehouse_id=x.warehouse_id and rec.id=x.receipt_id
+ join sg_wms.receipts rh on rh.warehouse_id=x.warehouse_id and rh.id=x.receipt_id
  join sg_wms.items i on i.warehouse_id=x.warehouse_id and i.id=x.item_id
- join sg_wms.customers c on c.warehouse_id=rec.warehouse_id and c.id=rec.customer_id
- join sg_wms.facilities f on f.warehouse_id=rec.warehouse_id and f.id=rec.facility_id
+ join sg_wms.customers c on c.warehouse_id=rh.warehouse_id and c.id=rh.customer_id
+ join sg_wms.facilities f on f.warehouse_id=rh.warehouse_id and f.id=rh.facility_id
  left join sg_wms.locations l on l.warehouse_id=p.warehouse_id and l.id=p.location_id
  where p.warehouse_id=p_warehouse and p.retired_at is null)t),
  'tasks',(select coalesce(jsonb_agg(to_jsonb(t) order by ship_by nulls last,reference,location_code),'[]') from (
