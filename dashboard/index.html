@@ -68,6 +68,7 @@ function apps(main){
 const wmsModules=["Outbound","Returns","Work orders","SmartScan","Billing","Labor","Reporting","Integrations"];
 function wms(main){
  if(st.page==="WMS Inbound"){inboundUI(main);return;}
+ if(st.page==="WMS Inventory"){inventoryUI(main);return;}
  const title=st.page.slice(4),seq=st.seq,wid=st.wid,host=$("div",null,"stack");add(main,$("div","WMS FOUNDATION · staging only. Do not use for live inventory.","notice"),host);
  wmsApi("snapshot").then(d=>{if(seq!==st.seq||wid!==st.wid||!host.isConnected)return;draw(d)}).catch(e=>{if(host.isConnected)host.append($("p",e.message,"error"))});
  function draw(d){
@@ -76,7 +77,7 @@ function wms(main){
  const options=(rows,key)=>[{value:"",label:"Select…"},...rows.map(x=>({value:x.id,label:x[key]}))];
  function table(headers,rows){let p=panel(title),t=$("table"),h=$("tr");headers.forEach(x=>h.append($("th",x)));t.append(add($("thead"),h));let body=$("tbody");for(let r of rows){let tr=$("tr");r.forEach(x=>tr.append($("td",safe(x))));body.append(tr)}t.append(body);add(p,add($("div",null,"scroll"),t));if(!rows.length)p.append($("p","No records yet.","muted"));host.append(p)}
  function form(label,action,fields){if(d.role!=="admin")return;let p=panel(label),f=$("form"),g=$("div",null,"fields"),inputs={};for(let [key,name,opts] of fields){let l,i;if(Array.isArray(opts)){l=$("label",name);i=choose(opts,"",()=>{});l.append(i)}else{[l,i]=field(name,"",opts||"text");if(opts==="number"){i.step="1"}}i.required=key!=="barcode";inputs[key]=i;g.append(l)}let b=$("button","Save","primary");b.type="submit";let msg=$("p",null,"error"),pending=null;f.onsubmit=e=>{e.preventDefault();if(!f.reportValidity())return;const payload=Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,i.value.trim()]));if(action==="adjust"){let v=Number(payload.delta);if(!Number.isSafeInteger(v)||v===0){msg.textContent="Enter a nonzero whole-unit quantity.";return}payload.delta=v;const fingerprint=JSON.stringify(payload);if(!pending||pending.fingerprint!==fingerprint)pending={fingerprint,id:crypto.randomUUID()};payload.request_id=pending.id;if(!confirm("Post this inventory adjustment? A permanent ledger entry will be created."))return}b.disabled=true;msg.textContent="";wmsApi(action,payload).then(()=>{pending=null;if(seq===st.seq&&host.isConnected)render()}).catch(e=>{msg.textContent=e.message}).finally(()=>b.disabled=false)};add(f,g,b,msg);add(p,f);host.append(p)}
- if(title==="Overview"){let p=panel("Operations control tower");let units=d.balances.reduce((s,x)=>s+Number(x.qty),0);add(p,metricCards([["Customers",d.customers.length],["Facilities",d.facilities.length],["Locations",d.locations.length],["Active SKUs",d.items.length],["On-hand units",units],["Recent ledger entries",d.ledger.length]]),$("p","Counts are actual staging records. Order, occupancy and SLA metrics are not implemented.","muted"));add(p,button("Open inbound receiving",()=>nav("WMS Inbound"),"primary"));host.append(p);let grid=$("div",null,"fields");for(let name of wmsModules){let p=panel(name);p.append($("p","Planned · not yet operational","muted"));grid.append(p)}host.append(grid)}
+ if(title==="Overview"){let p=panel("Operations control tower");let units=d.balances.reduce((s,x)=>s+Number(x.qty),0);add(p,metricCards([["Customers",d.customers.length],["Facilities",d.facilities.length],["Locations",d.locations.length],["Active SKUs",d.items.length],["Untracked units",units],["Recent ledger entries",d.ledger.length]]),$("p","Counts are actual staging records. Order, occupancy and SLA metrics are not implemented.","muted"));add(p,button("Open inbound receiving",()=>nav("WMS Inbound"),"primary"));host.append(p);let grid=$("div",null,"fields");for(let name of wmsModules){let p=panel(name);p.append($("p","Planned · not yet operational","muted"));grid.append(p)}host.append(grid)}
  if(title==="Customers"){table(["Code","Customer"],d.customers.map(x=>[x.code,x.name]));form("Add customer","customer",[["code","Customer code"],["name","Customer name"]])}
  if(title==="Facilities"){table(["Code","Facility"],d.facilities.map(x=>[x.code,x.name]));form("Add facility","facility",[["code","Facility code"],["name","Facility name"]])}
  if(title==="Locations"){table(["Facility","Location"],d.locations.map(x=>[lookup(d.facilities,x.facility_id,"code"),x.code]));form("Add location","location",[["facility_id","Facility",options(d.facilities,"code")],["code","Location code"]])}
@@ -113,11 +114,51 @@ function inboundUI(main){
  p.append(card)}
  if(rec.status==="open"){form(p,"Add expected SKU","add_line",[["item_id","SKU",opts(m.items.filter(x=>x.customer_id===rec.customer_id),"sku")],["expected","Expected quantity","number"]],{receipt_id:rec.id});form(p,"Close receipt","close",[["reason","Discrepancy reason (required if short)","text",false]],{receipt_id:rec.id},true)}else add(p,line("Closed reason",rec.closed_reason));host.append(p)}
  let stock=panel("Pallet inventory / LPNs");if(!d.lpns.length)stock.append($("p","No pallets received.","muted"));
- for(const lp of d.lpns){let l=d.lines.find(x=>x.id===lp.line_id),rec=d.receipts.find(x=>x.id===l?.receipt_id);let p=panel(lp.code);
+ for(const lp of d.lpns.filter(x=>!x.retired_at)){let l=d.lines.find(x=>x.id===lp.line_id),rec=d.receipts.find(x=>x.id===l?.receipt_id);let p=panel(lp.code);
  add(p,line("SKU",lookup(m.items,l?.item_id,"sku")),line("Receipt",rec?.reference),line("Quantity",lp.quantity),line("Lot",lp.lot),line("Expiry",lp.expiry),line("Status",lp.state),line("Location",lp.location_id?lookup(m.locations,lp.location_id,"code"):"Dock / not put away"));
  if(lp.state==="hold")form(p,"Release QC hold","release",[["reason","Release reason","text"]],{lpn_id:lp.id},true);
  if(lp.state==="dock"){form(p,"Putaway","putaway",[["location_id","Destination location",opts(m.locations.filter(x=>x.facility_id===rec?.facility_id),"code")]],{lpn_id:lp.id});form(p,"Place on hold","hold",[["reason","Hold reason","text"]],{lpn_id:lp.id})}stock.append(p)}
  host.append(stock);let audit=panel("Recent inbound audit events");for(const e of d.events)add(audit,line(e.created_at+" · "+e.action,e.result?.lpn||e.result?.id));host.append(audit)
+ }
+}
+
+const inventoryApi=(action,data={})=>request("/rest/v1/rpc/sg_wms_inventory",{p_warehouse:String(st.wid),p_action:action,p_data:data});
+function inventoryUI(main){
+ const seq=st.seq,wid=st.wid,host=$("div",null,"stack");add(main,$("p","STAGING · LPN and untracked stock shown together, but not interchangeable. FIFO/FEFO lists are advisory, not reservations.","notice"),host);
+ Promise.all([wmsApi("snapshot"),inventoryApi("snapshot")]).then(([m,d])=>{if(seq===st.seq&&wid===st.wid&&host.isConnected)draw(m,d)}).catch(e=>{if(host.isConnected)host.append($("p",e.message,"error"))});
+ function draw(m,d){
+ const lookup=(rows,id,key)=>rows.find(x=>x.id===id)?.[key]||"Unknown";
+ const opts=(rows,key)=>[{value:"",label:"Select…"},...rows.map(x=>({value:x.id,label:x[key]}))];
+ const counts=d.counts.filter(x=>x.status==="pending");
+ add(host,metricCards([["Put-away units",d.stock.filter(x=>x.state==="available").reduce((a,x)=>a+Number(x.quantity),0)],["Dock / held units",d.stock.filter(x=>["dock","hold"].includes(x.state)).reduce((a,x)=>a+Number(x.quantity),0)],["Untracked units",d.stock.filter(x=>x.state==="untracked").reduce((a,x)=>a+Number(x.quantity),0)],["Pending counts",counts.length]]));
+ function form(parent,title,action,fields,base={},admin=false,transform=x=>x){
+ if(d.role==="viewer"||(admin&&d.role!=="admin"))return;
+ const p=panel(title),f=$("form"),g=$("div",null,"fields"),ins={};
+ for(let [key,label,type,min] of fields){let l,i;if(Array.isArray(type)){l=$("label",label);i=choose(type,"",()=>{});l.append(i)}else{[l,i]=field(label,"",type||"text");if(type==="number"){i.step=min===0?"1":"any";i.min=String(min??1)}}i.required=true;ins[key]=i;g.append(l)}
+ let b=$("button","Submit","primary");b.type="submit";let msg=$("p",null,"error"),pending=null;
+ f.onsubmit=e=>{e.preventDefault();if(!f.reportValidity())return;let payload;try{payload=transform({...base,...Object.fromEntries(Object.entries(ins).map(([k,i])=>[k,i.value.trim()]))})}catch(e){msg.textContent=e.message;return}let fp=JSON.stringify(payload);if(!pending||pending.fp!==fp)pending={fp,id:crypto.randomUUID()};payload.request_id=pending.id;if(!confirm(title+"?"))return;b.disabled=true;msg.textContent="";inventoryApi(action,payload).then(()=>{pending=null;if(seq===st.seq&&host.isConnected)render()}).catch(e=>{msg.textContent=e.message}).finally(()=>b.disabled=false)};
+ add(f,g,b,msg);add(p,f);parent.append(p)
+ }
+ const controls=panel("Inventory search"),q=$("input");q.placeholder="SKU, LPN, customer, lot or location";q.setAttribute("aria-label","Search inventory");
+ let mode="FIFO",filter="All",stock=$("div",null,"stack");add(controls,q,choose(["All","available","dock","hold","untracked"],filter,x=>{filter=x;list()}),choose(["FIFO","FEFO"],mode,x=>{mode=x;list()}));q.oninput=list;host.append(controls,stock);
+ function list(){
+ stock.replaceChildren();let rows=d.stock.filter(x=>(filter==="All"||filter===x.state)&&[x.code,x.lot,lookup(m.items,x.item_id,"sku"),lookup(m.customers,x.customer_id,"code"),lookup(m.locations,x.location_id,"code")].some(v=>String(v??"").toLowerCase().includes(q.value.toLowerCase())));
+ rows.sort((a,b)=>(mode==="FEFO"?(a.expiry||"9999").localeCompare(b.expiry||"9999"):0)||(a.received_at||"9999").localeCompare(b.received_at||"9999")||String(a.id).localeCompare(String(b.id)));
+ for(const x of rows){let p=panel(lookup(m.items,x.item_id,"sku")+" · "+(x.code||"UNTRACKED"));
+ add(p,line("Customer",lookup(m.customers,x.customer_id,"code")),line("Facility",lookup(m.facilities,x.facility_id,"code")),line("Location",x.location_id?lookup(m.locations,x.location_id,"code"):"Dock"),line("Quantity",x.quantity),line("Status",x.state),line("Lot",x.lot),line("Expiry",x.expiry),line("Age (days)",x.received_at?Math.max(0,Math.floor((Date.now()-Date.parse(x.received_at))/86400000)):"Unknown"));
+ if(x.stock_type==="lpn"&&x.state==="available"){
+ let base={lpn_id:x.id,version:x.version},locations=m.locations.filter(l=>l.facility_id===x.facility_id&&l.id!==x.location_id);
+ if(locations.length)form(p,"Move LPN","move",[["location_id","Destination",opts(locations,"code")]],base);
+ if(Number(x.quantity)>1)form(p,"Split LPN","split",[["quantity","Quantity to new LPN","number"]],base);
+ let targets=d.stock.filter(t=>t.stock_type==="lpn"&&t.state==="available"&&t.id!==x.id&&t.item_id===x.item_id&&t.location_id===x.location_id&&t.lot===x.lot&&t.expiry===x.expiry);
+ if(targets.length)form(p,"Consolidate into target LPN","merge",[["target_lpn_id","Target LPN",opts(targets,"code")]],base,false,payload=>({...payload,target_version:targets.find(t=>t.id===payload.target_lpn_id).version}));
+ if(!counts.some(t=>t.lpn_id===x.id))form(p,"Submit cycle count","submit_count",[["actual","Physical quantity","number",0]],base);
+ }stock.append(p)}
+ if(!rows.length)stock.append($("p","No matching inventory.","muted"))
+ }list();
+ const countPanel=panel("Cycle count review");for(const t of d.counts){let p=panel(t.status+" · "+(d.stock.find(x=>x.id===t.lpn_id)?.code||t.lpn_id));add(p,line("Expected",t.expected),line("Actual",t.actual),line("Variance",Number(t.actual)-Number(t.expected)),line("Counted",t.counted_at));if(t.status==="pending"){form(p,"Approve count","approve_count",[["reason","Review reason","text"]],{count_id:t.id},true);form(p,"Reject count","reject_count",[["reason","Review reason","text"]],{count_id:t.id},true)}countPanel.append(p)}host.append(countPanel);
+ const loc=panel("Location capacity · planning only");for(const l of m.locations){let p=panel(lookup(m.facilities,l.facility_id,"code")+" / "+l.code),v=d.profiles.find(t=>t.location_id===l.id);add(p,line("Declared pallet capacity",v?.pallet_capacity),line("Active stored LPNs",d.stock.filter(t=>t.state==="available"&&t.location_id===l.id).length),line("W × D × H (in)",v?[v.width_in,v.depth_in,v.height_in].join(" × "):"Not set"));loc.append(p)}form(loc,"Set location dimensions","profile",[["location_id","Location",opts(m.locations.map(l=>({...l,display:lookup(m.facilities,l.facility_id,"code")+" / "+l.code})),"display")],["width_in","Width (in)","number"],["depth_in","Depth (in)","number"],["height_in","Height (in)","number"],["pallet_capacity","Pallet capacity","number"]],{},true);host.append(loc);
+ let audit=panel("Recent inventory audit events");for(const e of d.events)add(audit,line(e.created_at+" · "+e.action,e.result?.id));host.append(audit)
  }
 }
 
