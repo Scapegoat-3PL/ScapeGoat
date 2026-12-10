@@ -17,7 +17,7 @@ create table sg_wms.extra_billing_activity(
 create table sg_wms.invoices(
  warehouse_id text not null,id uuid not null default gen_random_uuid(),customer_id uuid not null,
  period_start date not null,period_end date not null check(period_end>=period_start),
- status text not null default 'draft' check(status in ('draft','approved')),
+ status text not null default 'draft' check(status in ('draft','approved','void')),
  total numeric(18,2) not null default 0,currency text not null default 'USD' check(currency='USD'),
  created_by uuid not null,created_at timestamptz not null default now(),approved_by uuid,approved_at timestamptz,
  primary key(warehouse_id,id),foreign key(warehouse_id,customer_id) references sg_wms.customers(warehouse_id,id));
@@ -61,8 +61,8 @@ begin
  'invoices',(select coalesce(jsonb_agg(to_jsonb(t) order by created_at desc),'[]') from sg_wms.invoices t where warehouse_id=p_warehouse),
  'lines',(select coalesce(jsonb_agg(to_jsonb(t)),'[]') from sg_wms.invoice_lines t where warehouse_id=p_warehouse),
  'unbilled',(select coalesce(jsonb_agg(to_jsonb(t) order by service_date,source_key),'[]') from (
- select s.*,rv.id rate_id,rv.rate,round(s.quantity*rv.rate,2) amount from sg_wms.billable_sources s
- left join lateral(select x.id,x.rate from sg_wms.rate_versions x where x.warehouse_id=s.warehouse_id and x.customer_id=s.customer_id and x.activity=s.activity and x.effective_from<=s.service_date order by x.effective_from desc limit 1)rv on true
+ select s.*,rate_match.id rate_id,rate_match.rate,round(s.quantity*rate_match.rate,2) amount from sg_wms.billable_sources s
+ left join lateral(select x.id,x.rate from sg_wms.rate_versions x where x.warehouse_id=s.warehouse_id and x.customer_id=s.customer_id and x.activity=s.activity and x.effective_from<=s.service_date order by x.effective_from desc limit 1)rate_match on true
  where s.warehouse_id=p_warehouse and not exists(select 1 from sg_wms.invoice_lines il where il.warehouse_id=s.warehouse_id and il.source_key=s.source_key))t),
  'audit',(select coalesce(jsonb_agg(to_jsonb(t) order by created_at desc),'[]') from (select * from sg_wms.billing_audit where warehouse_id=p_warehouse order by created_at desc limit 100)t));end if;
  req:=(p_data->>'request_id')::uuid;if req is null then raise exception 'Request ID required';end if;
@@ -108,13 +108,21 @@ begin
  end loop;
  if v_count=0 then raise exception 'No unbilled activity in period';end if;
  update sg_wms.invoices set total=v_total where warehouse_id=p_warehouse and id=v_id;
+ elsif p_action='void_draft' then
+ v_id:=(p_data->>'invoice_id')::uuid;
+ select * into inv from sg_wms.invoices where warehouse_id=p_warehouse and id=v_id for update;
+ if not found or inv.status<>'draft' or nullif(btrim(p_data->>'reason'),'') is null then raise exception 'Draft invoice and void reason required';end if;
+ -- Preserve the original line details in the audit result before releasing their source keys.
+ select coalesce(jsonb_agg(to_jsonb(t)),'[]') into v_result from sg_wms.invoice_lines t where warehouse_id=p_warehouse and invoice_id=v_id;
+ delete from sg_wms.invoice_lines where warehouse_id=p_warehouse and invoice_id=v_id;
+ update sg_wms.invoices set status='void' where warehouse_id=p_warehouse and id=v_id;
  elsif p_action='approve_invoice' then
  v_id:=(p_data->>'invoice_id')::uuid;
  select * into inv from sg_wms.invoices where warehouse_id=p_warehouse and id=v_id for update;
  if not found or inv.status<>'draft' then raise exception 'Draft invoice required';end if;
  update sg_wms.invoices set status='approved',approved_at=now(),approved_by=a where warehouse_id=p_warehouse and id=v_id;v_total:=inv.total;
  else raise exception 'Unsupported billing action';end if;
- v_result:=jsonb_build_object('id',v_id,'count',v_count,'total',v_total,'replayed',false);
+ v_result:=jsonb_build_object('id',v_id,'count',v_count,'total',v_total,'replayed',false)||case when p_action='void_draft' then jsonb_build_object('voided_lines',v_result) else '{}'::jsonb end;
  insert into sg_wms.billing_audit(warehouse_id,request_id,action,actor,payload,result) values(p_warehouse,req,p_action,a,p_data,v_result);
  return v_result;
 end $$;
