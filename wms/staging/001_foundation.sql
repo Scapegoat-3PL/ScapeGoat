@@ -100,9 +100,9 @@ grant usage on schema sg_wms to authenticated;
 grant execute on function sg_wms.dispatch(text,text,jsonb) to authenticated;
 -- Exposed wrapper is invoker-only. Keep sg_wms out of Data API exposed schemas.
 create function public.sg_wms_api(p_warehouse text,p_action text,p_data jsonb default '{}'::jsonb)
-returns jsonb language sql security invoker set search_path = '' as $
+returns jsonb language sql security invoker set search_path = '' as $$
  select sg_wms.dispatch(p_warehouse,p_action,p_data);
-$;
+$$;
 revoke all on function public.sg_wms_api(text,text,jsonb) from public,anon,authenticated;
 grant execute on function public.sg_wms_api(text,text,jsonb) to authenticated;
 commit;
