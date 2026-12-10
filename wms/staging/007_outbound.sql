@@ -10,6 +10,12 @@ begin
  return new;
 end $$;
 create trigger guard_reserved_lpn before update on sg_wms.lpns for each row execute function sg_wms.guard_reserved_lpn();
+create function sg_wms.guard_reserved_count() returns trigger language plpgsql set search_path='' as $$
+begin
+ if exists(select 1 from sg_wms.lpns where warehouse_id=new.warehouse_id and id=new.lpn_id and reserved>0) then raise exception 'Reserved LPN cannot be cycle counted';end if;
+ return new;
+end $$;
+create trigger guard_reserved_count before insert on sg_wms.cycle_counts for each row execute function sg_wms.guard_reserved_count();
 create table sg_wms.waves(
  warehouse_id text not null,id uuid not null default gen_random_uuid(),facility_id uuid not null,reference text not null,
  created_at timestamptz not null default now(),primary key(warehouse_id,id),unique(warehouse_id,facility_id,reference),
