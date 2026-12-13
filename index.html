@@ -195,22 +195,164 @@
     </div>
 
     <main id="main">
-        <!-- BLOCK 1: HERO + FORM -->
-        <section class="section">
-            <div class="wrap hero">
-                <div class="hero__copy">
-                    <p class="kicker">Southern California neighborhood warehouses</p>
-                    <h1>Put in your ideal client. <span class="highlight">Get a sample dynamic rate card emailed to you.</span></h1>
-                    <p class="hero__sub">Free for independent Southern California warehouses. No demo, no setup&mdash;judge the math yourself.</p>
-                    <a class="btn btn--primary btn--lg" href="#test-lead-form">Email me a sample dynamic rate card</a>
-                    <blockquote class="anchor-line">
-                        &ldquo;We don't own a single square foot of warehouse space&mdash;we've just spent since 2020 building quoting and scope-of-work math alongside independent Southern California 3PL owners, and turned it into Scapegoat.&rdquo;
-                        <cite>Sean, Scapegoat</cite>
-                    </blockquote>
-                </div>
+        <!-- TOP: headline + one CTA -->
+        <section class="sg-top" aria-labelledby="top-title">
+            <div class="wrap">
+                <h1 id="top-title">Quote any 3PL lead <span class="highlight">in 60 seconds.</span></h1>
+                <p class="sg-top__sub">Free quoting software for independent warehouses. Scroll to watch a new inquiry become a rate card.</p>
+                <a class="btn btn--primary btn--lg" href="#test-lead-form">Get a sample rate card</a>
+            </div>
+        </section>
 
-                <div class="form-card" id="test-lead-form">
-                    <h2 class="form-card__label">Your ideal client &mdash; <span class="highlight">30 seconds</span></h2>
+        <!-- SCROLL STORY: new lead -> Opportunity Brief -> Dynamic Rate Card. Without JS the three beats simply stack. -->
+        <section class="sg-story" id="how-it-works" aria-labelledby="story-title">
+            <div class="sg-story__track">
+                <div class="sg-story__stage">
+                    <div class="wrap sg-story__inner">
+                        <div class="sg-story__rail">
+                            <h2 class="sg-story__title" id="story-title">How it works</h2>
+                            <div class="sg-pills" role="group" aria-label="Jump to a step">
+                                <button class="sg-pill is-active" type="button" data-beat="0" aria-pressed="true">1. New Lead</button>
+                                <button class="sg-pill" type="button" data-beat="1" aria-pressed="false">2. Brief</button>
+                                <button class="sg-pill" type="button" data-beat="2" aria-pressed="false">3. Rate Card</button>
+                            </div>
+                            <ol class="sg-captions">
+                                <li class="sg-caption is-active" data-beat="0"><strong>A new inquiry hits your inbox.</strong> <span>Scope and projected revenue, right in the subject line.</span></li>
+                                <li class="sg-caption" data-beat="1"><strong>Open the Opportunity Brief.</strong> <span>Every line priced, plus how well it fits your floor.</span></li>
+                                <li class="sg-caption" data-beat="2"><strong>Click Quote It.</strong> <span>A client-ready Dynamic Rate Card, 60 seconds later.</span></li>
+                            </ol>
+                        </div>
+
+                        <div class="sg-screen">
+                            <!-- BEAT 1: inbox -->
+                            <div class="sg-beat is-active" data-beat="0">
+                                <div class="sg-fit">
+                                    <div class="sg-inbox" aria-label="Sample inbox">
+                                        <div class="sg-inbox__bar"><span class="sg-inbox__title">Inbox</span><span class="sg-inbox__count">1 new</span></div>
+                                        <div class="sg-mail sg-mail--new">
+                                            <span class="sg-mail__dot" aria-hidden="true"></span>
+                                            <div class="sg-mail__body">
+                                                <div class="sg-mail__top"><span class="sg-mail__from">Scapegoat</span><span class="sg-badge">New</span><span class="sg-mail__time">Just now</span></div>
+                                                <div class="sg-mail__subject">New Quote Submission &mdash; $23,703.33 Projected Monthly Revenue</div>
+                                                <div class="sg-mail__snippet">Opportunity Brief &middot; Commerce, CA</div>
+                                            </div>
+                                        </div>
+                                        <div class="sg-mail sg-mail--read">
+                                            <span class="sg-mail__dot" aria-hidden="true"></span>
+                                            <div class="sg-mail__body">
+                                                <div class="sg-mail__top"><span class="sg-mail__from">Packaging supply</span><span class="sg-mail__time">10:14 AM</span></div>
+                                                <div class="sg-mail__subject">Pallet wrap invoice &mdash; supply order</div>
+                                            </div>
+                                        </div>
+                                        <div class="sg-mail sg-mail--read">
+                                            <span class="sg-mail__dot" aria-hidden="true"></span>
+                                            <div class="sg-mail__body">
+                                                <div class="sg-mail__top"><span class="sg-mail__from">Facilities</span><span class="sg-mail__time">Yesterday</span></div>
+                                                <div class="sg-mail__subject">Dock door #4 spring repair estimate</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- BEAT 2: Opportunity Brief (sample) -->
+                            <div class="sg-beat" data-beat="1">
+                                <div class="sg-fit">
+                                    <article class="sg-brief" aria-label="Sample Opportunity Brief">
+                                        <header class="sg-brief__head">
+                                            <div>
+                                                <h3 class="sg-brief__title">Opportunity Brief</h3>
+                                                <p class="sg-brief__loc">Commerce, CA</p>
+                                                <span class="sg-tag">Sample Brief</span>
+                                            </div>
+                                            <img class="sg-logo" src="/logo.png" alt="Scapegoat" width="64" height="46" loading="lazy">
+                                        </header>
+                                        <div class="sg-brief__kpis">
+                                            <div><span class="sg-kpi__label">Total monthly revenue</span><span class="sg-kpi__value">$23,703.33</span></div>
+                                            <div><span class="sg-kpi__label">Fit match</span><span class="sg-kpi__value sg-kpi__value--fit">Prime Fit</span></div>
+                                        </div>
+                                        <div class="sg-line">
+                                            <div class="sg-line__price">$4,500.00</div>
+                                            <div class="sg-line__detail"><span class="sg-line__label">Inbound</span><p>Floor-loaded: 6 inbounds/mo (750 cartons @ $0.68 = $510.00, below $750.00 min) = $750.00/inbound ($4,500.00/mo).</p></div>
+                                        </div>
+                                        <div class="sg-line">
+                                            <div class="sg-line__price">$1,200.00</div>
+                                            <div class="sg-line__detail"><span class="sg-line__label">Storage</span><p>Standard Pallet Logic: 75 pallets @ $16.00/pallet.</p></div>
+                                        </div>
+                                        <div class="sg-line">
+                                            <div class="sg-line__price">$18,003.33</div>
+                                            <div class="sg-line__detail"><span class="sg-line__label">Outbound &amp; services</span>
+                                                <p><b>DTC:</b> 350 orders (5 units/order) ($1,295.00)</p>
+                                                <p><b>B2B:</b> 100 orders (5 cases/ord, 50 SKUs/ord) ($800.00)</p>
+                                                <p><b>Pallet Out:</b> 150 shipments (4 plts/order) ($7,200.00)</p>
+                                                <p><b>Kitting:</b> 5,000 kits/mo (95s/kit = 158.33 labor hrs @ $55.00/hr) ($8,708.33)</p>
+                                            </div>
+                                        </div>
+                                        <div class="sg-brief__actions">
+                                            <button class="sg-act sg-act--quote" type="button" data-goto="2">Quote It</button>
+                                            <span class="sg-act sg-act--pass">Pass Opportunity</span>
+                                        </div>
+                                        <div class="sg-brief__summary"><span class="sg-line__label">Executive summary</span><p>Ambient storage with hybrid outbound. A prime fit for an ambient floor that runs pallet out. Confirm DTC, B2B, and kitting capacity before committing.</p></div>
+                                        <p class="sg-brief__foot">Sample prospect &middot; Ambient &middot; Consumer goods (+50 lbs)</p>
+                                    </article>
+                                </div>
+                            </div>
+
+                            <!-- BEAT 3: Dynamic Rate Card (sample) -->
+                            <div class="sg-beat" data-beat="2">
+                                <div class="sg-fit">
+                                    <article class="sg-card" aria-label="Sample Dynamic Rate Card">
+                                        <header class="sg-card__head">
+                                            <div>
+                                                <h3 class="sg-card__title">Sample Warehouse</h3>
+                                                <p class="sg-card__loc">Commerce, CA</p>
+                                                <span class="sg-tag">Sample Rate Card &middot; Valid 30 Days</span>
+                                            </div>
+                                            <span class="sg-card__logo"><img src="/logo.png" alt="Scapegoat" width="56" height="40" loading="lazy"></span>
+                                        </header>
+                                        <div class="sg-card__body">
+                                            <section class="sg-sec">
+                                                <h4>Inbound Operations</h4>
+                                                <table class="sg-rates">
+                                                    <tr><th scope="row">Floor-loaded container</th><td>$0.68</td><td>Per carton &middot; $750.00 min per inbound</td></tr>
+                                                </table>
+                                            </section>
+                                            <section class="sg-sec">
+                                                <h4>Storage &amp; Inventory</h4>
+                                                <table class="sg-rates">
+                                                    <tr><th scope="row">Ambient pallet storage</th><td>$16.00</td><td>Per pallet per month &middot; 75 pallets</td></tr>
+                                                </table>
+                                            </section>
+                                            <section class="sg-sec">
+                                                <h4>Outbound Fulfillment</h4>
+                                                <table class="sg-rates">
+                                                    <tr><th scope="row">DTC pick &amp; pack</th><td>$3.70</td><td>Per order &middot; 5 units</td></tr>
+                                                    <tr><th scope="row">B2B case pick</th><td>$8.00</td><td>Per order &middot; 5 cases</td></tr>
+                                                    <tr><th scope="row">Pallet out</th><td>$12.00</td><td>Per pallet</td></tr>
+                                                    <tr><th scope="row">Kitting labor</th><td>$55.00</td><td>Per hour</td></tr>
+                                                </table>
+                                            </section>
+                                            <div class="sg-guard">
+                                                <h4>Guardrails</h4>
+                                                <p>30-Day Quote Validity &middot; 90-Day Performance Audit</p>
+                                            </div>
+                                            <div class="sg-card__cta"><a class="sg-card__btn" href="#test-lead-form">Let's Move Forward</a></div>
+                                        </div>
+                                    </article>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAYOFF: test-lead form -->
+        <section class="sg-payoff" id="test-lead-form" aria-labelledby="form-title">
+            <div class="wrap sg-payoff__inner">
+                <h2 id="form-title">Test it on your floor &mdash; <span class="highlight">30 seconds</span></h2>
+                <p class="sg-payoff__lead">Put in your ideal client. Get a sample Opportunity Brief and Dynamic Rate Card emailed to you.</p>
+                <div class="form-card">
                     <div class="form-embed">
                         <!-- FORM SWAP POINT: replace this iframe and the two JotForm scripts below with the new 6-field SoCal test-lead form embed. Keep the #test-lead-form wrapper so every "Get Sample Rate Card" link still lands here. -->
                         <iframe
@@ -231,58 +373,17 @@
             </div>
         </section>
 
-        <!-- BLOCK 2: HOW IT WORKS -->
-        <section class="section" id="how-it-works" aria-labelledby="how-title">
+        <!-- CLOSE: founder line, Pass Opportunity note, regional waitlist -->
+        <section class="sg-close" id="regional-waitlist" aria-label="Who built Scapegoat, Pass Opportunity, and regional waitlist">
             <div class="wrap">
-                <h2 id="how-title">How it works</h2>
-                <ol class="steps">
-                    <li class="step">
-                        <span class="step__num" aria-hidden="true">1</span><span class="step__time">30 seconds</span>
-                        <h3>Pick your ideal client</h3>
-                        <p>Your SoCal submarket, storage types, and commodity.</p>
-                    </li>
-                    <li class="step">
-                        <span class="step__num" aria-hidden="true">2</span><span class="step__time">60 seconds</span>
-                        <h3>Get the Opportunity Brief</h3>
-                        <p>A clearly labeled test lead emailed straight to you.</p>
-                    </li>
-                    <li class="step">
-                        <span class="step__num" aria-hidden="true">3</span><span class="step__time">60 seconds later</span>
-                        <h3>Click <span class="btn-label">Quote It</span></h3>
-                        <p>Your client-facing Dynamic Rate Card lands in your inbox.</p>
-                    </li>
-                </ol>
-            </div>
-        </section>
-
-        <!-- BLOCK 3: SEE IT -->
-        <section class="section" id="see-it" aria-labelledby="see-title">
-            <div class="wrap">
-                <h2 id="see-title">See it</h2>
-                <div class="split split--even">
-                    <figure style="margin:0">
-                        <!-- FOUNDER VIDEO SLOT: replace this placeholder div with the fresh 45-second founder video embed, e.g. <div class="video-frame"><iframe src="VIDEO_EMBED_URL" title="45-second walkthrough from Sean" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div> -->
-                        <div class="slot slot--video" role="img" aria-label="45-second founder video coming soon">45-second video from Sean<br><span class="small">Coming soon</span></div>
-                        <!-- END FOUNDER VIDEO SLOT -->
-                        <figcaption class="caption">Hear how the math was built and what to look for.</figcaption>
-                    </figure>
-                    <figure style="margin:0">
-                        <!-- SAMPLE PREVIEW SLOT: replace this placeholder div with the approved anonymized before/after image (sample Opportunity Brief + Dynamic Rate Card, zero real warehouse, client, or vendor names), e.g. <img src="/sample-brief-rate-card.png" alt="Example Opportunity Brief and Dynamic Rate Card" class="feature__img"> -->
-                        <div class="slot slot--image" role="img" aria-label="Example output preview coming soon">Sample Opportunity Brief &amp; Dynamic Rate Card<br><span class="small">Preview coming soon</span></div>
-                        <!-- END SAMPLE PREVIEW SLOT -->
-                        <figcaption class="caption">Built around the storage types and commodity you pick.</figcaption>
-                    </figure>
-                </div>
-            </div>
-        </section>
-
-        <!-- BLOCK 4: QUIET BOTTOM STRIP -->
-        <section class="section" id="regional-waitlist" aria-label="Pass Opportunity and regional waitlist">
-            <div class="wrap">
-                <div class="split split--even split--stretch">
-                    <div class="card card--quiet" id="pass-opportunity">
+                <blockquote class="sg-quote">
+                    <p>&ldquo;We don't own a single square foot of warehouse space&mdash;we've just spent since 2020 building quoting and scope-of-work math alongside independent Southern California 3PL owners, and turned it into Scapegoat.&rdquo;</p>
+                    <cite>&mdash; Sean, Scapegoat</cite>
+                </blockquote>
+                <div class="sg-close__row">
+                    <div class="sg-note" id="pass-opportunity">
                         <h2><span class="btn-label">Pass Opportunity</span> &amp; Embedded W-9 Sales Team</h2>
-                        <p>Scapegoat is free to use on its own&mdash;every Opportunity Brief includes a <span class="btn-label">Pass Opportunity</span> button. Warehouses with a signed Hawkish contract (commission-only W-9 sales team, zero payroll) that explicitly authorize passing a deal get paid once it closes and invoices are collected.</p>
+                        <p>Scapegoat is free to use on its own&mdash;every Opportunity Brief includes a Pass Opportunity button. Warehouses with a signed Hawkish contract (commission-only W-9 sales team, zero payroll) that explicitly authorize passing a deal get paid once it closes and invoices are collected.</p>
                         <p class="small"><a href="/pricing#custom-formfill">Optional Custom Formfill available.</a></p>
                     </div>
                     <div class="waitlist">
