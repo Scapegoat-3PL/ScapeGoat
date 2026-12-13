@@ -277,17 +277,10 @@
                 <div class="cta-band">
                     <div>
                         <h2 id="signup-title">Get started with Scapegoat</h2>
-                        <p>No 30-minute slide decks. No pushy salespeople. Drop your work email and we'll send your custom Scapegoat Formfill straight to your inbox from rates@hawkishllc.com.</p>
+                        <p>No 30-minute slide decks. No pushy salespeople. Give us 30 seconds on your ideal client profile and Scapegoat emails your Opportunity Brief and sample Dynamic Rate Card.</p>
                     </div>
-                    <form class="waitlist-form" id="signup-form" style="flex:1 1 320px">
-                        <div class="field">
-                            <label for="user-email" style="color:#FFFFFF">Work Email</label>
-                            <input type="email" id="user-email" name="email" autocomplete="email" required>
-                        </div>
-                        <button type="submit" id="submit-btn" class="btn btn--primary">Sign up</button>
-                    </form>
+                    <a class="btn btn--primary" href="/#test-lead-form">Email me a sample dynamic rate card</a>
                 </div>
-                <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
             </div>
         </section>
     </main>
@@ -355,40 +348,6 @@
         modal.querySelector('.video-modal__close').addEventListener('click', closeVideo);
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeVideo(); });
 
-        var form = document.getElementById('signup-form');
-        form.addEventListener('submit', async function (e) {
-          e.preventDefault();
-          var emailInput = document.getElementById('user-email');
-          var submitBtn = document.getElementById('submit-btn');
-          var statusDiv = document.getElementById('form-status');
-          var webhookUrl = 'https://seanskin.app.n8n.cloud/webhook/1be460bd-0399-4004-9996-fb2726077bc1';
-          var email = emailInput.value.trim();
-          if (!email || !emailInput.checkValidity()) {
-            statusDiv.className = 'form-status is-error';
-            statusDiv.textContent = 'Please enter a valid email address.';
-            return;
-          }
-          submitBtn.disabled = true;
-          submitBtn.textContent = 'Submitting...';
-          statusDiv.className = 'form-status';
-          statusDiv.textContent = 'Sending request...';
-          try {
-            var response = await fetch(webhookUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email: email, timestamp: new Date().toISOString(), source: 'Scapegoat Terminal Deck' })
-            });
-            if (!response.ok) throw new Error('Server error: ' + response.status);
-            statusDiv.textContent = 'Success! Watch your inbox.';
-            submitBtn.textContent = 'Submitted';
-            form.reset();
-          } catch (err) {
-            statusDiv.className = 'form-status is-error';
-            statusDiv.textContent = 'Submission failed. Please try again.';
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'Sign up';
-          }
-        });
       })();
     </script>
 </body>
