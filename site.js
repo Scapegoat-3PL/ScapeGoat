@@ -77,3 +77,121 @@
     });
   }
 })();
+
+
+/* Homepage scroll story: pinned stage swaps beats on scroll progress; pills jump between beats.
+   Only runs where .sg-story exists (index.html). Without JS the beats stack in normal flow. */
+(function () {
+  var story = document.querySelector('.sg-story');
+  if (!story || !('IntersectionObserver' in window)) return;
+  var track = story.querySelector('.sg-story__track');
+  var stage = story.querySelector('.sg-story__stage');
+  var beats = story.querySelectorAll('.sg-beat');
+  var pills = story.querySelectorAll('.sg-pill');
+  var captions = story.querySelectorAll('.sg-caption');
+  var screen = story.querySelector('.sg-screen');
+  var count = beats.length;
+  var current = -1;
+  var ticking = false;
+  var inView = false;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  story.classList.add('is-live');
+
+  function setBeat(i) {
+    if (i === current) return;
+    current = i;
+    for (var k = 0; k < count; k++) {
+      var on = k === i;
+      beats[k].classList.toggle('is-active', on);
+      beats[k].setAttribute('aria-hidden', on ? 'false' : 'true');
+      if (pills[k]) { pills[k].classList.toggle('is-active', on); pills[k].setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      if (captions[k]) captions[k].classList.toggle('is-active', on);
+    }
+    story.setAttribute('data-beat', String(i));
+  }
+
+  // Scale each artifact down (never up) so it fits the pinned screen. If a viewport is too short to
+  // pin legibly, drop back to the stacked layout instead of shrinking text too far.
+  var MIN_SCALE = 0.7;
+  function fit() {
+    story.classList.add('is-live');
+    var fits = story.querySelectorAll('.sg-fit');
+    fits.forEach(function (el) { el.style.transform = ''; el.style.marginBottom = ''; });
+    var avail = screen.clientHeight - 16;
+    var worst = 1;
+    fits.forEach(function (el) { if (avail > 0) worst = Math.min(worst, avail / el.offsetHeight); });
+    if (worst < MIN_SCALE) { story.classList.remove('is-live'); story.classList.add('is-stacked'); return; }
+    story.classList.remove('is-stacked');
+    fits.forEach(function (el) {
+      var h = el.offsetHeight;
+      var s = h > avail ? avail / h : 1;
+      if (s < 1) {
+        el.style.transform = 'scale(' + s.toFixed(3) + ')';
+        el.style.marginBottom = (-h * (1 - s)).toFixed(1) + 'px';
+      }
+    });
+  }
+
+  function range() {
+    return Math.max(track.offsetHeight - stage.offsetHeight, 1);
+  }
+
+  function trackTop() {
+    return track.getBoundingClientRect().top + window.pageYOffset;
+  }
+
+  function update() {
+    ticking = false;
+    if (!story.classList.contains('is-live')) { updateStacked(); return; }
+    var stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
+    var p = (window.pageYOffset + stickyTop - trackTop()) / range();
+    p = Math.min(Math.max(p, 0), 0.9999);
+    setBeat(Math.floor(p * count));
+  }
+
+  // Stacked mode: the last beat whose top has passed the upper part of the viewport is the active one.
+  function updateStacked() {
+    var mid = window.innerHeight * 0.6;
+    var pick = 0;
+    for (var k = 0; k < count; k++) { if (beats[k].getBoundingClientRect().top <= mid) pick = k; }
+    setBeat(pick);
+  }
+
+  function onScroll() {
+    if (!inView || ticking) return;
+    if (!story.classList.contains('is-live')) { ticking = true; window.requestAnimationFrame(function () { ticking = false; updateStacked(); }); return; }
+    ticking = true;
+    window.requestAnimationFrame(update);
+  }
+
+  // Jump to a beat: scroll the page to the middle of that beat's slice of the track.
+  function goTo(i, smooth) {
+    if (!story.classList.contains('is-live')) { setBeat(i); beats[i].scrollIntoView({ behavior: smooth && !reduce ? 'smooth' : 'auto', block: 'start' }); return; }
+    var stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
+    var y = trackTop() - stickyTop + range() * ((i + 0.5) / count);
+    setBeat(i);
+    window.scrollTo({ top: Math.round(y), behavior: smooth && !reduce ? 'smooth' : 'auto' });
+  }
+  window.sgStoryGoTo = goTo;
+
+  pills.forEach(function (pill) {
+    pill.addEventListener('click', function () { goTo(parseInt(pill.getAttribute('data-beat'), 10), true); });
+  });
+  story.querySelectorAll('[data-goto]').forEach(function (btn) {
+    btn.addEventListener('click', function () { goTo(parseInt(btn.getAttribute('data-goto'), 10), true); });
+  });
+
+  new IntersectionObserver(function (entries) {
+    inView = entries[0].isIntersecting;
+    if (inView) update();
+  }).observe(track);
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', function () { fit(); update(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); update(); });
+  window.addEventListener('load', function () { fit(); update(); });
+  setBeat(0);
+  fit();
+  update();
+})();
