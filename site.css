@@ -351,7 +351,16 @@ details.faq-item > div { padding-top: 10px; }
 .sg-fit { width: 100%; max-width: 560px; margin: 0 auto; transform-origin: top center; }
 
 /* Live mode (site.js adds .is-live): pinned stage, beats swap in place */
-.sg-story.is-live .sg-story__track { height: 300vh; height: 300svh; }
+.sg-story.is-live .sg-story__track { position: relative; height: 390vh; height: 390svh; }
+
+/* Scroll brakes (site.js adds html.sg-snap and the .sg-snap anchors only while the pinned walkthrough is live).
+   proximity leaves normal scrolling alone outside the walkthrough; scroll-snap-stop: always keeps a fast fling
+   from skipping past the next beat. */
+html.sg-snap { scroll-snap-type: y proximity; }
+.sg-story .sg-snap {
+  position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none;
+  scroll-snap-align: start; scroll-snap-stop: always;
+}
 .sg-story.is-live .sg-story__stage {
   position: sticky; top: var(--header-h);
   height: calc(100vh - var(--header-h)); height: calc(100svh - var(--header-h));
@@ -363,10 +372,11 @@ details.faq-item > div { padding-top: 10px; }
 .sg-story.is-live .sg-caption.is-active { display: block; animation: sgFade 0.35s ease; }
 .sg-story.is-live .sg-screen { position: relative; flex: 1 1 auto; min-height: 0; display: block; }
 .sg-story.is-live .sg-beat {
-  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-start; opacity: 0; visibility: hidden; transform: translateY(18px);
-  transition: opacity 0.4s ease, transform 0.4s ease, visibility 0s linear 0.4s;
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-start; opacity: 0; visibility: hidden;
+  transform: translateY(10px);
+  transition: none;
 }
-.sg-story.is-live .sg-beat.is-active { opacity: 1; visibility: visible; transform: none; transition: opacity 0.4s ease, transform 0.4s ease, visibility 0s; }
+.sg-story.is-live .sg-beat.is-active { opacity: 1; visibility: visible; transform: none; transition: opacity 0.18s ease, transform 0.18s ease; }
 @keyframes sgFade { from { opacity: 0; } to { opacity: 1; } }
 
 /* Short viewports (site.js adds .is-stacked): beats stack, the step pills stay pinned and track the beat in view */
