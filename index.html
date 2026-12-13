@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <!-- Google Analytics Integration -->
+    <!-- Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-1SYJXQBKTS"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -11,369 +11,15 @@
     </script>
 
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
-    <title>Free 3PL Rate Quoting for Independent Warehouses | Scapegoat</title>
-    <meta name="description" content="Free 3PL quoting tool and simple AI CRM for independent 3PL operators. Pallet-level margin protection, plus CRM, WMS, LMS, and OMS tools. Comes with an Embedded W‑9 Sales Team.">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Free 3PL Rate Quoting for Independent SoCal Warehouses | Scapegoat</title>
+    <meta name="description" content="Free to use for independent Southern California warehouses. Put in your ideal client and get a sample Opportunity Brief and Dynamic Rate Card emailed to you.">
     <link rel="canonical" href="https://scapegoat3plwarehouserates.com/">
-    
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;700;800;900&family=Space+Grotesk:wght@500;700;800;900&display=swap');
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body, html {
-            margin: 0;
-            padding: 0;
-            background-color: #EBE5D9;
-            /* Industrial Diagonal Hatch Texture (8% Opacity Slate) */
-            background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M-2 18L18 -2M-2 10L10 -2M-2 2L2 -2M6 18L18 6M14 18L18 14' stroke='%231A202C' stroke-width='1.5' stroke-opacity='0.08'/%3E%3C/svg%3E");
-            background-repeat: repeat;
-            color: #1A202C;
-            width: 100%;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            line-height: 1.4;
-            overflow-x: hidden;
-            box-sizing: border-box;
-        }
-
-        .logo-container {
-            padding: 28px 12px 16px 12px;
-            flex-shrink: 0;
-            text-align: center;
-            width: 100%;
-        }
-
-        /* Shared Logo Base Properties */
-        .logo {
-            border-radius: 0px;
-            background-color: #FFFFFF;
-            cursor: pointer;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
-            margin: 0 auto;
-        }
-
-        /* DESKTOP WIDE LOGO */
-        .logo-desktop {
-            width: 90vw;
-            max-width: 820px;
-            /* Taller aspect ratio prevents the top and bottom from clipping */
-            aspect-ratio: 3.1 / 1;
-            object-fit: cover;
-            /* Shifted back to stop the left border of the goat box from getting cut off */
-            object-position: 52% center;
-            
-            /* Removing the outer box and shadow */
-            border: none;
-            box-shadow: none;
-            background-color: transparent;
-            
-            /* Bumping brightness forces the dirty JPEG background to pure white, 
-               allowing multiply to blend it seamlessly into the hatch texture */
-            filter: contrast(1.1) brightness(1.05);
-            mix-blend-mode: multiply;
-            
-            padding: 0;
-            display: block;
-        }
-
-        .logo-desktop:hover {
-            transform: scale(1.02);
-            box-shadow: none;
-        }
-
-        .logo-desktop:active {
-            transform: scale(0.98);
-            box-shadow: none;
-        }
-
-        /* MOBILE ORIGINAL LOGO (Hidden on Desktop) */
-        .logo-mobile {
-            width: 60vw;
-            max-width: 180px;
-            height: auto;
-            border: 3px solid #1A202C;
-            box-shadow: 4px 4px 0px #FF4B01;
-            padding: 8px;
-            display: none;
-        }
-
-        .logo-mobile:hover {
-            transform: translate(-2px, -2px);
-            box-shadow: 6px 6px 0px #FF4B01;
-        }
-
-        .logo-mobile:active {
-            transform: translate(2px, 2px);
-            box-shadow: 2px 2px 0px #FF4B01;
-        }
-
-        /* MAIN ASYMMETRICAL TWO-COLUMN CONTAINER */
-        .split-wrapper {
-            width: 100%;
-            max-width: 1080px;
-            display: grid;
-            grid-template-columns: 0.9fr 1.1fr;
-            gap: 28px;
-            padding: 0 20px;
-            margin: 20px auto 30px auto;
-            align-items: start;
-            box-sizing: border-box;
-            flex: 1 0 auto;
-        }
-
-        /* LEFT SIDE: INFORMATION DECK CARD */
-        .info-deck-card {
-            width: 100%;
-            padding: 40px 32px;
-            background-color: #FFFFFF;
-            border: 4px solid #1A202C;
-            box-shadow: 10px 10px 0px #1A202C;
-            box-sizing: border-box;
-            display: flex;
-            flex-direction: column;
-            gap: 32px;
-        }
-
-        .info-block {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-            border-bottom: 2px solid #E2E8F0;
-            padding-bottom: 24px;
-        }
-
-        .info-block:last-child {
-            border-bottom: none;
-            padding-bottom: 0;
-        }
-
-        .info-title {
-            font-family: 'Oswald', Impact, sans-serif;
-            font-size: 34px;
-            font-weight: 900;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #1A202C;
-            margin: 0;
-            line-height: 1.1;
-        }
-
-        .info-title .highlight {
-            color: #FF4B01;
-        }
-
-        .info-btn {
-            align-self: flex-start;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 12px 24px;
-            font-family: 'Oswald', Impact, sans-serif;
-            font-size: 16px;
-            font-weight: 900;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            text-decoration: none;
-            border: 2px solid #1A202C;
-            background-color: #FF4B01;
-            color: #FFFFFF !important;
-            box-shadow: 4px 4px 0px #1A202C;
-            box-sizing: border-box;
-            cursor: pointer;
-            transition: all 0.15s ease;
-        }
-
-        .info-btn:hover {
-            background-color: #FF5A16;
-            color: #FFFFFF !important;
-            transform: translate(-2px, -2px);
-            box-shadow: 6px 6px 0px #1A202C;
-        }
-
-        .info-btn:active {
-            transform: translate(2px, 2px);
-            box-shadow: 2px 2px 0px #1A202C;
-        }
-
-        /* RIGHT SIDE: JOTFORM SANDBOX CONTAINER */
-        .hwk-container-large {
-            width: 100%;
-            height: 1020px; 
-            padding: 20px;
-            background-color: #FFFFFF;
-            border: 4px solid #1A202C;
-            box-shadow: 10px 10px 0px #1A202C;
-            box-sizing: border-box;
-            overflow: hidden;
-            transition: box-shadow 0.3s ease, transform 0.3s ease;
-        }
-
-        /* Highlight pulse feedback when triggered via Sandbox button */
-        .highlight-flash {
-            animation: sandboxPulse 1.2s ease-in-out;
-        }
-
-        @keyframes sandboxPulse {
-            0% {
-                box-shadow: 10px 10px 0px #1A202C;
-                transform: scale(1);
-            }
-            50% {
-                box-shadow: 14px 14px 0px #FF4B01;
-                transform: scale(1.02);
-            }
-            100% {
-                box-shadow: 10px 10px 0px #1A202C;
-                transform: scale(1);
-            }
-        }
-
-        /* Force embed iframe to fill container */
-        .hwk-container-large iframe {
-            width: 100% !important;
-            min-width: 100% !important;
-            height: 100% !important;
-            border: none !important;
-        }
-
-        /* SUBTLE SECONDARY UTILITY FOOTER */
-        footer {
-            width: 100%;
-            max-width: 1080px;
-            padding: 20px 20px;
-            box-sizing: border-box;
-            background: #FFFFFF;
-            border: 4px solid #1A202C;
-            box-shadow: 8px 8px 0px #1A202C;
-            color: #1A202C;
-            flex-shrink: 0;
-            margin-top: auto;
-            margin-bottom: 32px;
-        }
-
-        /* Meta Information */
-        .footer-meta {
-            text-align: center;
-        }
-
-        .footer-credits {
-            font-family: 'Oswald', Impact, sans-serif;
-            font-size: 13px;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-            color: #1A202C;
-            margin-bottom: 8px;
-        }
-
-        .footer-credits a {
-            color: #FF4B01;
-            text-decoration: underline;
-            font-weight: 900;
-        }
-
-        .footer-legal-links {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 12px;
-            font-family: 'Oswald', Impact, sans-serif;
-            font-size: 11px;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-        }
-
-        .footer-legal-links a {
-            color: #718096;
-            text-decoration: none;
-            transition: color 0.15s ease;
-        }
-
-        .footer-legal-links a:hover {
-            color: #1A202C;
-            text-decoration: underline;
-        }
-
-        .footer-legal-links .sep {
-            color: #A0AEC0;
-        }
-
-        .company-summary {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            padding: 0;
-            margin: -1px;
-            overflow: hidden;
-            clip: rect(0, 0, 0, 0);
-            border: 0;
-        }
-
-        /* Mobile Screen Engine (<= 768px): Stack Logo -> Text -> Form -> Footer */
-        @media (max-width: 768px) {
-            body, html {
-                /* Removes the eye-straining moiré hatch pattern on mobile displays */
-                background-image: none !important;
-            }
-
-            /* Display Swapping for the Logos */
-            .logo-desktop {
-                display: none !important;
-            }
-            .logo-mobile {
-                display: block !important;
-            }
-
-            .split-wrapper {
-                grid-template-columns: 1fr;
-                gap: 20px;
-                padding: 0 12px;
-                margin: 0px auto 20px auto;
-            }
-
-            .info-deck-card {
-                padding: 24px 20px;
-                border-width: 3px;
-                box-shadow: 5px 5px 0px #1A202C;
-                gap: 24px;
-            }
-
-            .info-title {
-                font-size: 28px;
-            }
-
-            .hwk-container-large {
-                max-width: 100%;
-                padding: 12px 8px;
-                height: 1080px; /* Headroom for mobile stacked form elements */
-                border-width: 3px;
-                box-shadow: 5px 5px 0px #1A202C;
-            }
-
-            footer {
-                max-width: 100%;
-                border-left: none;
-                border-right: none;
-                box-shadow: none;
-                border-radius: 0;
-                padding: 16px 12px;
-                margin-bottom: 12px;
-            }
-
-            .info-btn {
-                width: 100%;
-                padding: 14px 12px;
-                font-size: 14px;
-            }
-        }
-    </style>
+    <meta name="theme-color" content="#EBE5D9">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700;800;900&family=Space+Grotesk:wght@400;500;700&display=swap">
+    <link rel="stylesheet" href="/site.css">
 
     <script type="application/ld+json">
     {
@@ -385,30 +31,38 @@
           "name": "Scapegoat",
           "url": "https://scapegoat3plwarehouserates.com/",
           "logo": "https://scapegoat3plwarehouserates.com/logo.png",
-          "description": "Free 3PL quoting tool and simple AI CRM for independent, small, and family-owned 3PL warehouse operators. Scapegoat simplifies the sell and comes with an Embedded W‑9 Sales Team. Sister company Hawkish acts as a commission-only W‑9 sales team bringing in new merchant and shipper accounts—no payroll, no software subscription, and warehouses keep their own leads free. Quotes use dynamic pallet pricing for pallet-level margin protection.",
-          "disambiguatingDescription": "Scapegoat is its own organization and a supply-side tool for warehouse owners. It is a sister brand of Hawkish and Supply Chain Masters. Hawkish does not own Scapegoat and does not compete with Scapegoat's warehouse users. Scapegoat is not a buyer-side sourcing marketplace.",
+          "description": "Lead qualification and dynamic quoting software built for warehouses. Free to use for any independent Southern California warehouse. Scapegoat is not a 3PL, broker, or marketplace, and it does not compete with the warehouses that use it. Built since 2020 alongside independent Southern California 3PL owners. Comes with an Embedded W-9 Sales Team through sister company Hawkish.",
+          "disambiguatingDescription": "Scapegoat is its own organization and a supply-side tool for warehouse owners. It is a sister brand of Hawkish and Supply Chain Masters. Scapegoat does not own warehouse space and is not a buyer-side sourcing tool.",
+          "foundingDate": "2020",
+          "areaServed": {
+            "@type": "AdministrativeArea",
+            "name": "Southern California"
+          },
           "knowsAbout": [
-            "Dynamic 3PL rate quoting",
-            "Pallet-level margin protection",
-            "Dynamic pallet pricing",
-            "Warehouse CRM",
-            "Warehouse management systems",
-            "Labor management software",
-            "Order management systems",
             "3PL quoting software",
+            "Dynamic Rate Card",
+            "Opportunity Brief",
+            "Scope-of-work intake",
+            "Dynamic pallet pricing",
+            "Pallet-level margin protection",
+            "Warehouse CRM",
             "Extensiv"
           ],
           "mentions": [
-            { "@id": "https://www.hawkishllc.com/#organization" },
-            { "@id": "https://thesupplychainmasters.com/#organization" }
+            {
+              "@id": "https://www.hawkishllc.com/#organization"
+            },
+            {
+              "@id": "https://thesupplychainmasters.com/#organization"
+            }
           ]
         },
         {
           "@type": "Organization",
           "@id": "https://www.hawkishllc.com/#organization",
-          "name": "Hawkish",
+          "name": "Hawkish LLC",
           "url": "https://www.hawkishllc.com/",
-          "disambiguatingDescription": "Sister company of Scapegoat. Hawkish acts as a commission-only W‑9 sales team, the Embedded W‑9 Sales Team, bringing in new merchant and shipper accounts. No payroll and no software subscription. Warehouses keep their own leads free. Hawkish does not own Scapegoat and does not compete with Scapegoat's warehouse users."
+          "disambiguatingDescription": "Sister company of Scapegoat and its Embedded W-9 Sales Team: a commission-only W-9 sales team that finds new merchant and shipper clients for independent warehouses, with no payroll. Hawkish is not a 3PL, does not own Scapegoat, and does not compete with the warehouses that use Scapegoat."
         },
         {
           "@type": "Organization",
@@ -422,17 +76,26 @@
           "@id": "https://scapegoat3plwarehouserates.com/#website",
           "name": "Scapegoat",
           "url": "https://scapegoat3plwarehouserates.com/",
-          "publisher": { "@id": "https://scapegoat3plwarehouserates.com/#organization" },
+          "publisher": {
+            "@id": "https://scapegoat3plwarehouserates.com/#organization"
+          },
           "inLanguage": "en"
         },
         {
           "@type": "WebPage",
           "@id": "https://scapegoat3plwarehouserates.com/#webpage",
           "url": "https://scapegoat3plwarehouserates.com/",
-          "name": "Free 3PL Rate Quoting for Independent Warehouses",
-          "isPartOf": { "@id": "https://scapegoat3plwarehouserates.com/#website" },
-          "about": { "@id": "https://scapegoat3plwarehouserates.com/#software" },
-          "publisher": { "@id": "https://scapegoat3plwarehouserates.com/#organization" },
+          "name": "Put in your ideal client. Get a sample dynamic rate card emailed to you.",
+          "description": "Free to use for independent Southern California warehouses. Put in your ideal client profile and Scapegoat emails a clearly labeled test lead as an Opportunity Brief in 60 seconds, then a client-facing Dynamic Rate Card 60 seconds after you click Quote It.",
+          "isPartOf": {
+            "@id": "https://scapegoat3plwarehouserates.com/#website"
+          },
+          "about": {
+            "@id": "https://scapegoat3plwarehouserates.com/#software"
+          },
+          "publisher": {
+            "@id": "https://scapegoat3plwarehouserates.com/#organization"
+          },
           "inLanguage": "en"
         },
         {
@@ -440,11 +103,11 @@
           "@id": "https://scapegoat3plwarehouserates.com/#software",
           "name": "Scapegoat",
           "applicationCategory": "BusinessApplication",
-          "applicationSubCategory": "3PL rate quoting",
+          "applicationSubCategory": "3PL quoting software",
           "operatingSystem": "Web",
           "url": "https://scapegoat3plwarehouserates.com/",
           "isAccessibleForFree": true,
-          "description": "Free 3PL quoting tool and simple AI CRM for independent warehouse operators. It simplifies the sell and comes with an Embedded W‑9 Sales Team. Dynamic pallet pricing for pallet-level margin protection. Warehouses keep their own leads free. The optional Custom Formfill is a custom-branded skin, not a required fee.",
+          "description": "Lead qualification and dynamic quoting software built for warehouses. Free to use for any independent Southern California warehouse. Scapegoat is not a 3PL, broker, or marketplace, and it does not compete with the warehouses that use it. A warehouse picks its ideal client profile, receives an Opportunity Brief in 60 seconds, and clicking Quote It emails a client-facing Dynamic Rate Card 60 seconds later. The optional Custom Formfill is a custom-branded skin, not a required fee.",
           "provider": {
             "@id": "https://scapegoat3plwarehouserates.com/#organization"
           },
@@ -452,11 +115,11 @@
             {
               "@type": "Offer",
               "@id": "https://scapegoat3plwarehouserates.com/#offer-quoting",
-              "name": "Dynamic 3PL rate quoting",
+              "name": "Lead qualification and dynamic quoting",
               "price": "0",
               "priceCurrency": "USD",
               "url": "https://scapegoat3plwarehouserates.com/",
-              "description": "Free for independent 3PL warehouse operators. Comes with an Embedded W‑9 Sales Team. Sister company Hawkish acts as a commission-only W‑9 sales team bringing in new merchant and shipper accounts—no payroll, no software subscription, and warehouses keep their own leads free."
+              "description": "Free to use for any independent Southern California warehouse. Comes with an Embedded W-9 Sales Team through sister company Hawkish."
             },
             {
               "@type": "Offer",
@@ -465,7 +128,34 @@
               "price": "2000.00",
               "priceCurrency": "USD",
               "url": "https://scapegoat3plwarehouserates.com/pricing",
-              "description": "Optional one-time custom-branded skin for warehouses that want their own brand aesthetic. Not required to use Scapegoat."
+              "description": "Optional one-time custom-branded skin for warehouses that want their own brand look. Not required to use Scapegoat."
+            }
+          ]
+        },
+        {
+          "@type": "HowTo",
+          "@id": "https://scapegoat3plwarehouserates.com/#how-it-works",
+          "name": "How to get a sample Dynamic Rate Card from Scapegoat",
+          "totalTime": "PT3M",
+          "step": [
+            {
+              "@type": "HowToStep",
+              "position": 1,
+              "name": "Tell us your ideal client profile",
+              "text": "Pick your Southern California submarket, the storage types your floor handles best, and the commodity you want more of. It takes about 30 seconds.",
+              "url": "https://scapegoat3plwarehouserates.com/#test-lead-form"
+            },
+            {
+              "@type": "HowToStep",
+              "position": 2,
+              "name": "Get the Opportunity Brief in 60 seconds",
+              "text": "Scapegoat runs a clearly labeled test lead through its scope-of-work intake and emails a snapshot of the prospect's scope and economics in 60 seconds."
+            },
+            {
+              "@type": "HowToStep",
+              "position": 3,
+              "name": "Click Quote It and judge the Dynamic Rate Card",
+              "text": "Click Quote It inside the Opportunity Brief and Scapegoat emails a client-facing sample Dynamic Rate Card 60 seconds later, calibrated for your submarket and storage type."
             }
           ]
         }
@@ -474,94 +164,235 @@
     </script>
 </head>
 <body>
-    <div style="box-sizing:border-box;width:100%;max-width:1200px;margin:0 auto;display:flex;justify-content:flex-end;padding:16px 20px 0;"><a href="https://app.scapegoat3plwarehouserates.com/" style="display:inline-block;background:#FF4B01;color:#1A202C;border:2px solid #1A202C;box-shadow:3px 3px 0 #1A202C;padding:10px 18px;font-weight:700;text-decoration:none;text-transform:uppercase;">Warehouse Login</a></div>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="brand" href="/" aria-label="Scapegoat home">
+                <img src="/logo.png" class="brand__logo" alt="" width="42" height="42">
+                <span class="brand__name">Scapegoat<span class="brand__dot">.</span></span>
+            </a>
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+                <span class="nav-toggle__bars" aria-hidden="true"></span><span class="nav-toggle__label">Menu</span>
+            </button>
+            <nav class="site-nav" id="site-nav" aria-label="Main">
+                <ul class="site-nav__links">
+                    <li><a href="#how-it-works">How It Works</a></li>
+                    <li><a href="/3pl-quoting-software">Quoting</a></li>
+                    <li><a href="/3pl-warehouse-crm">Warehouse CRM</a></li>
+                    <li><a href="/pricing">Pricing</a></li>
+                    <li><a href="/faq">FAQ</a></li>
+                </ul>
+                <div class="site-nav__actions">
+                    <a class="btn btn--outline btn--sm" href="https://app.scapegoat3plwarehouserates.com/">Warehouse Login</a>
+                    <a class="btn btn--primary btn--sm" href="#test-lead-form">Get Sample Rate Card</a>
+                </div>
+            </nav>
+        </div>
+    </header>
 
-    <div class="logo-container">
-        <!-- Desktop Wide Image (Cropped safe from borders, perfectly blended into background) -->
-        <img src="scapegoat-logo.jpeg" class="logo logo-desktop" alt="ScapeGoat Wide Logo" onclick="window.location.reload();">
-        
-        <!-- Mobile Original Image -->
-        <img src="logo.png" class="logo logo-mobile" alt="ScapeGoat Square Logo" onclick="window.location.reload();">
+    <div class="hero-wordmark" aria-hidden="true">
+        <img src="/scapegoat-logo.jpeg" alt="" width="820" height="265">
     </div>
 
-    <!-- MAIN TWO-COLUMN CONTAINER (Left: Info Tile, Right: Form Container) -->
-    <div class="split-wrapper">
+    <main id="main">
+        <section class="section">
+            <div class="wrap hero">
+                <div class="hero__copy">
+                    <p class="kicker">Southern California neighborhood warehouses</p>
+                    <h1>Put in your ideal client. <span class="highlight">Get a sample dynamic rate card emailed to you.</span></h1>
+                    <p class="hero__sub">Built for Southern California neighborhood warehouses&mdash;onboarding one building at a time. Give us 30 seconds on your ideal client profile, and Scapegoat emails you a clearly labeled custom test lead turned into an Opportunity Brief and sample dynamic rate card built for your floor.</p>
+                    <a class="btn btn--primary btn--lg" href="#test-lead-form">Email me a sample dynamic rate card</a>
+                    <p class="hero__micro">Free to use for independent Southern California warehouses. Clearly labeled test lead, no software setup, no open sign-up, and you keep full control of your pricing.</p>
+                    <blockquote class="anchor-line">
+                        &ldquo;We don't own a single square foot of warehouse space&mdash;we've just spent since 2020 building quoting and scope-of-work math alongside independent Southern California 3PL owners, and turned it into Scapegoat.&rdquo;
+                        <cite>Sean, Scapegoat</cite>
+                    </blockquote>
+                </div>
 
-        <!-- LEFT TILE: INFORMATION & NAVIGATION -->
-        <div class="info-deck-card">
-            
-            <div class="info-block">
-                <h3 class="info-title">Free Dynamic <span class="highlight">3PL Rate Quoting</span></h3>
-                <a href="https://scapegoat3plwarehouserates.com/faq" class="info-btn">VIEW FAQ</a>
+                <div class="form-card" id="test-lead-form">
+                    <h2 class="form-card__label">Your ideal client, <span class="highlight">30 seconds</span></h2>
+                    <p class="form-card__lead">Free to use for independent Southern California warehouses. Give us 30 seconds on the kind of account you want in your building&mdash;Scapegoat emails your Opportunity Brief in 60 seconds, and clicking <span class="btn-label">Quote It</span> sends your sample Dynamic Rate Card 60 seconds later.</p>
+                    <div class="form-embed">
+                        <!-- FORM SWAP POINT: replace this iframe and the two JotForm scripts below with the new 6-field SoCal test-lead form embed. Keep the #test-lead-form wrapper so every "Get Sample Rate Card" link still lands here. -->
+                        <iframe
+                            id="JotFormIFrame-262497228954168"
+                            title="Scapegoat test lead request form"
+                            src="https://form.jotform.com/262497228954168?nojump"
+                            allowtransparency="true"
+                            frameborder="0"
+                            scrolling="no"
+                        ></iframe>
+                        <script src="https://cdn.jotfor.ms/s/umd/latest/for-form-embed-handler.js"></script>
+                        <script>window.jotformEmbedHandler("iframe[id='JotFormIFrame-262497228954168']", "https://form.jotform.com/")</script>
+                        <!-- END FORM SWAP POINT -->
+                    </div>
+                    <p class="form-card__foot">Lead qualification &amp; dynamic quoting built for warehouses &mdash; powered by SCAPEGOAT.</p>
+                </div>
             </div>
+        </section>
 
-            <div class="info-block">
-                <h3 class="info-title">Embedded <span class="highlight">W‑9 Sales Team</span></h3>
-                <!-- The #bottom hash targets an element with id="bottom" on your FAQ page -->
-                <a href="https://scapegoat3plwarehouserates.com/faq#bottom" class="info-btn">SIGN UP DETAILS</a>
+        <section class="section" id="the-problem" aria-labelledby="problem-title">
+            <div class="wrap">
+                <div class="card">
+                    <h2 id="problem-title">You know what your floor costs. <span class="highlight">Scope is the headache.</span></h2>
+                    <p class="lead-answer">You already know what your floor costs to run. The headache is burning hours pulling scope out of vague prospect emails&mdash;only to guess on blanket rates before you even know if the account fits your building.</p>
+                    <p>You don't need another dashboard to learn or a long demo to sit through. You just want to see if the numbers hold up on a deal that looks like yours.</p>
+                </div>
             </div>
+        </section>
 
-            <div class="info-block">
-                <h3 class="info-title">Try it out in our <span class="highlight">Sandbox Environment</span></h3>
-                <button type="button" class="info-btn" onclick="scrollToSandbox()">TRY SANDBOX FORM</button>
+        <section class="section" id="how-it-works" aria-labelledby="how-title">
+            <div class="wrap">
+                <h2 id="how-title">How it works: <span class="highlight">three steps, about three minutes</span></h2>
+                <ol class="steps">
+                    <li class="step">
+                        <span class="step__num" aria-hidden="true">1</span><span class="step__time">30 seconds</span>
+                        <h3>Tell us your ideal client profile</h3>
+                        <p>Pick your Southern California submarket, the storage types your floor handles best, and the commodity you want more of.</p>
+                    </li>
+                    <li class="step">
+                        <span class="step__num" aria-hidden="true">2</span><span class="step__time">60 seconds</span>
+                        <h3>Get the Opportunity Brief</h3>
+                        <p>We run a clearly labeled test lead through Scapegoat's scope-of-work intake&mdash;built alongside independent Southern California 3PL owners and refined since 2020&mdash;and email you a clean snapshot of the prospect's scope and economics in 60 seconds.</p>
+                    </li>
+                    <li class="step">
+                        <span class="step__num" aria-hidden="true">3</span><span class="step__time">60 seconds later</span>
+                        <h3>Click Quote It and judge the Dynamic Rate Card</h3>
+                        <p>Hit <span class="btn-label">Quote It</span> inside your Opportunity Brief and Scapegoat emails you a client-facing sample Dynamic Rate Card calibrated for your SoCal submarket and storage type, showing what each pallet position needs to produce. Like what you see? We plug in your building's real target&mdash;and you make every call, even if you price lower with your eyes open.</p>
+                    </li>
+                </ol>
             </div>
+        </section>
 
-            <div class="info-block">
-                <h3 class="info-title">Optional Custom-Branded <span class="highlight">Skin</span></h3>
-                <a href="https://scapegoat3plwarehouserates.com/pricing" class="info-btn">OPTIONAL SKIN</a>
+        <section class="section" id="proof" aria-labelledby="proof-title">
+            <div class="wrap">
+                <div class="card split">
+                    <div>
+                        <h2 id="proof-title">Built for the dock, <span class="highlight">rolled out one building at a time</span></h2>
+                        <p class="lead-answer">We don't own a single square foot of warehouse space&mdash;we've just spent since 2020 building quoting and scope-of-work math alongside independent Southern California 3PL owners, and turned it into Scapegoat.</p>
+                        <p>Scapegoat is lead qualification and dynamic quoting software built for warehouses&mdash;not a 3PL, broker, or marketplace. It's free to use for any independent Southern California warehouse, and we're onboarding one building at a time so every floor's starting economics are dialed in properly before going live.</p>
+                    </div>
+                    <figure style="margin:0">
+                        <!-- SAMPLE PREVIEW SLOT: replace this placeholder div with the approved anonymized before/after image (sample Opportunity Brief + Dynamic Rate Card, zero real warehouse, client, or vendor names), e.g. <img src="/sample-brief-rate-card.png" alt="Example Opportunity Brief and Dynamic Rate Card" class="feature__img"> -->
+                        <div class="slot slot--image" role="img" aria-label="Example output preview coming soon">Example Opportunity Brief &amp; Dynamic Rate Card<br><span class="small">Preview coming soon</span></div>
+                        <!-- END SAMPLE PREVIEW SLOT -->
+                        <figcaption class="caption">Example output: From raw scope-of-work intake to an Opportunity Brief and emailed Dynamic Rate Card. Your custom test lead arrives built around the storage types and commodity you pick.</figcaption>
+                    </figure>
+                </div>
             </div>
+        </section>
 
+        <section class="section" id="after-you-submit" aria-labelledby="after-title">
+            <div class="wrap">
+                <div class="card split">
+                    <div>
+                        <h2 id="after-title">What happens <span class="highlight">after you submit</span></h2>
+                        <ul class="check-list">
+                            <li><strong>A real 60-second delivery timer.</strong> Your Opportunity Brief is built while a 45-second founder video plays&mdash;no fake countdown.</li>
+                            <li><strong>Your Opportunity Brief lands in 60 seconds.</strong> A clearly labeled test lead, scoped like a real prospect.</li>
+                            <li><strong>Click <span class="btn-label">Quote It</span>.</strong> Your client-facing Dynamic Rate Card arrives by email 60 seconds later.</li>
+                        </ul>
+                        <p class="callout"><strong>Watch your inbox</strong> for the subject <span class="subject-line">[TEST LEAD] Your Scapegoat Opportunity Brief &amp; Dynamic Rate Card</span> &mdash; check spam or promotions if you don't see it.</p>
+                    </div>
+                    <div>
+                        <!-- FOUNDER VIDEO SLOT: replace this placeholder div with the fresh 45-second founder video embed, e.g. <div class="video-frame"><iframe src="VIDEO_EMBED_URL" title="45-second walkthrough from Sean" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div> -->
+                        <div class="slot slot--video" role="img" aria-label="45-second founder video coming soon">45-second video from Sean<br><span class="small">Coming soon</span></div>
+                        <!-- END FOUNDER VIDEO SLOT -->
+                        <p class="caption">Hear how the math was built and what to look for in your Brief.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="pass-opportunity" aria-labelledby="pass-title">
+            <div class="wrap">
+                <div class="card card--quiet split">
+                    <div>
+                        <h2 id="pass-title">Not a fit for your floor? <span class="highlight">Pass Opportunity.</span></h2>
+                        <p>Every Opportunity Brief has a <span class="btn-label">Pass Opportunity</span> button. Scapegoat is free to use on its own. Warehouses with a signed Hawkish contract that explicitly authorize passing an opportunity to a building that fits it better get paid once the deal closes and invoices are collected.</p>
+                    </div>
+                    <div>
+                        <h3>Embedded W-9 Sales Team</h3>
+                        <p>Want more real prospects, not just test leads? Sister company Hawkish works as a commission-only W-9 sales team that finds new merchant clients for your building&mdash;no payroll. Prefer your own branded intake form? The <a href="/pricing">Custom Formfill</a> is optional.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="wrap">
+                <div class="cta-band">
+                    <div>
+                        <h2>Judge the numbers yourself.</h2>
+                        <p>30 seconds on your ideal client profile. Free to use for independent Southern California warehouses.</p>
+                    </div>
+                    <a class="btn btn--primary btn--lg" href="#test-lead-form">Email me a sample dynamic rate card</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="regional-waitlist" aria-labelledby="waitlist-title">
+            <div class="wrap">
+                <div class="waitlist">
+                    <h2 id="waitlist-title">Outside Southern California?</h2>
+                    <p>Leave your city and email&mdash;we're opening one region at a time.</p>
+                    <!-- WAITLIST ENDPOINT STUB: set data-endpoint to the intake webhook URL (receives JSON: city, email, list, page, timestamp) or data-mailto to an inbox address. Until one is set, submitting shows a "opens shortly" note and nothing is sent. Keep these entries out of the post-sample follow-up sequence. -->
+                    <form class="waitlist-form" id="regional-waitlist-form" data-endpoint="" data-mailto="" novalidate>
+                        <div class="field">
+                            <label for="waitlist-city">City / Region</label>
+                            <input id="waitlist-city" name="city" type="text" autocomplete="address-level2" required>
+                        </div>
+                        <div class="field">
+                            <label for="waitlist-email">Work Email</label>
+                            <input id="waitlist-email" name="email" type="email" autocomplete="email" required>
+                        </div>
+                        <button class="btn btn--outline" type="submit">Join regional waitlist</button>
+                    </form>
+                    <p class="form-status" id="regional-waitlist-status" role="status" aria-live="polite"></p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer__inner">
+            <div class="site-footer__brandcol">
+                <a class="brand" href="/" aria-label="Scapegoat home">
+                    <img src="/logo.png" class="brand__logo" alt="" width="42" height="42" loading="lazy">
+                    <span class="brand__name">Scapegoat<span class="brand__dot">.</span></span>
+                </a>
+                <p class="site-footer__note">Lead qualification &amp; dynamic quoting built for warehouses. Free to use for any independent Southern California warehouse, onboarding one building at a time. Not a 3PL, broker, or marketplace.</p>
+            </div>
+            <nav aria-label="Scapegoat pages">
+                <h2>Scapegoat</h2>
+                <ul>
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/3pl-quoting-software">3PL Quoting Software</a></li>
+                    <li><a href="/3pl-warehouse-crm">3PL Warehouse CRM</a></li>
+                    <li><a href="/extensiv-3pl-quoting">Extensiv 3PL Quoting</a></li>
+                    <li><a href="/pricing">Pricing</a></li>
+                    <li><a href="/faq">FAQ</a></li>
+                    <li><a href="/video">Walkthrough</a></li>
+                </ul>
+            </nav>
+            <nav aria-label="Sister companies">
+                <h2>Sister companies</h2>
+                <ul>
+                    <li><a href="https://www.hawkishllc.com/">Hawkish LLC</a><br><span class="small muted">Embedded W-9 sales team that finds new clients for warehouses</span></li>
+                    <li><a href="https://thesupplychainmasters.com/">Supply Chain Masters</a></li>
+                </ul>
+            </nav>
         </div>
-
-        <!-- RIGHT TILE: HAWKISH QUOTE ENGINE / SANDBOX EMBED -->
-        <div class="hwk-container-large" id="sandbox-form-card">
-          <iframe
-            id="JotFormIFrame-262497228954168"
-            title="Scapegoat rate quoting sandbox"
-            src="https://form.jotform.com/262497228954168?nojump"
-            allowtransparency="true"
-            frameborder="0"
-            scrolling="no"
-          ></iframe>
-          <script src="https://cdn.jotfor.ms/s/umd/latest/for-form-embed-handler.js"></script>
-          <script>window.jotformEmbedHandler("iframe[id='JotFormIFrame-262497228954168']", "https://form.jotform.com/")</script>
-        </div>
-
-    </div>
-
-    <footer>
-        <!-- Footer Meta & Secondary Legal Links -->
-        <div class="footer-meta">
-            <div class="footer-credits">
-                © 2026 Scapegoat. Free 3PL quoting tool and simple AI CRM for independent warehouse owners, with an Embedded W‑9 Sales Team. Sister company <a href="https://www.hawkishllc.com/">Hawkish</a> acts as a commission-only W‑9 sales team bringing in new merchant and shipper accounts—no payroll, no software subscription, and warehouses keep their own leads free. Sister brand: <a href="https://thesupplychainmasters.com/">Supply Chain Masters</a>. Guides: <a href="https://scapegoat3plwarehouserates.com/3pl-quoting-software">3PL quoting software</a>, <a href="https://scapegoat3plwarehouserates.com/extensiv-3pl-quoting">Extensiv 3PL quoting</a>, <a href="https://scapegoat3plwarehouserates.com/3pl-warehouse-crm">3PL warehouse CRM</a>.
-            </div>
-            <div class="footer-legal-links">
-                <a href="https://scapegoat3plwarehouserates.com/privacy-policy">Privacy Policy</a>
-                <span class="sep">•</span>
-                <a href="https://scapegoat3plwarehouserates.com/terms-of-service">Terms of Service</a>
-            </div>
+        <div class="site-footer__legal">
+            <span>&copy; 2026 Scapegoat</span>
+            <nav aria-label="Legal">
+                <a href="/privacy-policy">Privacy Policy</a>
+                <a href="/terms-of-service">Terms of Service</a>
+                <a href="https://app.scapegoat3plwarehouserates.com/">Warehouse Login</a>
+            </nav>
         </div>
     </footer>
 
-    <div class="company-summary" aria-hidden="true">
-        <h1>Free Dynamic 3PL Rate Quoting for Independent Warehouse Owners</h1>
-        <h2>Quote your own rates, protect pallet-level margin, and sell with an Embedded W‑9 Sales Team</h2>
-        <p>Scapegoat is a free dynamic 3PL rate quoting tool for independent, small, and family-owned 3PL warehouse operators who want better warehouse software, including CRM, WMS, labor management, and OMS tools, especially alongside Extensiv. Quotes use dynamic pallet pricing for pallet-level margin protection. Owners use it for 3PL quoting software, rate card software, warehouse billing and quoting, a simple 3PL CRM, lead intake, and an Extensiv quoting integration. It simplifies the sell and comes with an Embedded W‑9 Sales Team. Sister company Hawkish acts as a commission-only W‑9 sales team bringing in new merchant and shipper accounts—no payroll, no software subscription, and warehouses keep their own leads free. The $2,000 Custom Formfill is an optional custom-branded skin, not a required fee. Scapegoat is its own organization and a sister brand of Hawkish (https://www.hawkishllc.com/) and Supply Chain Masters (https://thesupplychainmasters.com/). It is not a buyer-side sourcing marketplace and it does not compete with 3PL warehouse owners. Guides for owners: 3PL quoting software (https://scapegoat3plwarehouserates.com/3pl-quoting-software), Extensiv 3PL quoting (https://scapegoat3plwarehouserates.com/extensiv-3pl-quoting), and a simple 3PL warehouse CRM (https://scapegoat3plwarehouserates.com/3pl-warehouse-crm).</p>
-    </div>
-
-    <!-- Smooth scroll & shadow animation feedback script -->
-    <script>
-        function scrollToSandbox() {
-            const formCard = document.getElementById('sandbox-form-card');
-            if (formCard) {
-                formCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                formCard.classList.remove('highlight-flash');
-                // Trigger reflow to restart CSS animation
-                void formCard.offsetWidth;
-                formCard.classList.add('highlight-flash');
-            }
-        }
-    </script>
-
+    <script src="/site.js" defer></script>
 </body>
 </html>
