@@ -312,3 +312,10 @@ details.faq-item > div { padding-top: 10px; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Homepage 4-block layout helpers (additive; used only by index.html) */
+@media (min-width: 861px) {
+  .split--even { grid-template-columns: 1fr 1fr; }
+  .split--stretch { align-items: stretch; }
+}
+#see-it h2 { margin-bottom: 18px; }
