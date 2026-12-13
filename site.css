@@ -529,3 +529,39 @@ html.sg-snap { scroll-snap-type: y proximity; }
 @media (prefers-reduced-motion: reduce) {
   .sg-story.is-live .sg-beat { transform: none; }
 }
+
+/* ==========================================================================
+   Desktop walkthrough layout (>= 861px wide and >= 600px tall; the width is the
+   same breakpoint as the existing two-column rules above). Phones in portrait
+   or landscape and portrait tablets never match.
+   Layout only: the heading, step pills and caption sit beside the active
+   card, both centred on the same line in a stage that is capped in height
+   so tall windows do not leave the walkthrough stranded.
+   ========================================================================== */
+@media (min-width: 861px) and (min-height: 600px) {
+  .sg-story.is-live { --sg-vh: 1vh; --sg-stage-h: min(calc(100 * var(--sg-vh) - var(--header-h)), 740px); --sg-run: min(calc(96 * var(--sg-vh)), 780px); }
+  @supports (height: 100svh) {
+    .sg-story.is-live { --sg-vh: 1svh; }
+  }
+  .sg-story.is-live .sg-story__track { height: calc(var(--sg-stage-h) + 3 * var(--sg-run)); }
+  .sg-story.is-live .sg-story__stage {
+    height: var(--sg-stage-h);
+    top: calc(var(--header-h) + (100 * var(--sg-vh) - var(--header-h) - var(--sg-stage-h)) * 0.4);
+  }
+  .sg-story.is-live .sg-story__inner { justify-content: center; align-items: stretch; gap: clamp(32px, 4vw, 64px); }
+  .sg-story.is-live .sg-story__rail { flex: 0 0 340px; justify-content: center; }
+  .sg-story.is-live .sg-screen { flex: 0 1 560px; min-width: 0; }
+  .sg-story.is-live .sg-beat { justify-content: center; }
+  .sg-top { padding-bottom: 12px; }
+}
+
+/* Header at the narrow end of the desktop range: keep the nav on one line instead of wrapping */
+@media (min-width: 1021px) and (max-width: 1180px) {
+  .site-header__inner { gap: 12px; }
+  .site-nav { gap: 14px; }
+  .site-nav__links { gap: 13px; }
+  .site-nav__links a { font-size: 14px; letter-spacing: 0.5px; white-space: nowrap; }
+  .site-nav__actions { gap: 8px; }
+  .site-nav__actions .btn { white-space: nowrap; padding: 8px 10px; font-size: 13px; }
+  .brand__name { font-size: 22px; }
+}
