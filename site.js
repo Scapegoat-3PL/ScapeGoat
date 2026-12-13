@@ -172,6 +172,7 @@
 
   function update() {
     ticking = false;
+    if (navLock) return;
     if (!story.classList.contains('is-live')) { updateStacked(); return; }
     var stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
     var p = (window.pageYOffset + stickyTop - trackTop()) / range();
@@ -181,6 +182,7 @@
 
   // Stacked mode: the last beat whose top has passed the upper part of the viewport is the active one.
   function updateStacked() {
+    if (navLock) return;
     var mid = window.innerHeight * 0.6;
     var pick = 0;
     for (var k = 0; k < count; k++) { if (beats[k].getBoundingClientRect().top <= mid) pick = k; }
@@ -188,19 +190,74 @@
   }
 
   function onScroll() {
-    if (!inView || ticking) return;
+    if (navLock || !inView || ticking) return;
     if (!story.classList.contains('is-live')) { ticking = true; window.requestAnimationFrame(function () { ticking = false; updateStacked(); }); return; }
     ticking = true;
     window.requestAnimationFrame(update);
   }
 
   // Jump to a beat: scroll the page to the middle of that beat's slice of the track.
+  // Pill navigation must not fight scroll snapping: WebKit (iOS / macOS Safari) can cancel or snap back a
+  // programmatic smooth scroll while html.sg-snap is active, and the scroll-driven update() would repaint
+  // intermediate beats on the way. So while a jump runs, scroll-driven updates are locked and (in live mode)
+  // snapping and smooth scrolling are switched off; both are restored once the jump lands.
+  var navLock = false;
+  var navTarget = -1;
+  var navTimer = 0;
+  var navY = 0;
+  var rootStyle = document.documentElement.style;
+
+  function endNav() {
+    if (!navLock) return;
+    clearTimeout(navTimer);
+    window.removeEventListener('scrollend', onNavScrollEnd);
+    rootStyle.scrollBehavior = 'auto';
+    if (Math.abs(window.pageYOffset - navY) > 2) window.scrollTo({ top: navY, behavior: 'auto' });
+    rootStyle.scrollBehavior = '';
+    if (story.classList.contains('is-live')) document.documentElement.classList.add('sg-snap');
+    navLock = false;
+    if (navTarget >= 0) setBeat(navTarget);
+    navTarget = -1;
+  }
+
+  function onNavScrollEnd() {
+    // Ignore the end of any earlier momentum scroll; finish once the jump has landed.
+    if (Math.abs(window.pageYOffset - navY) <= 2) endNav();
+  }
+
+  function beginNav(i, y, wait) {
+    clearTimeout(navTimer);
+    navLock = true;
+    navTarget = i;
+    navY = Math.max(Math.round(y), 0);
+    window.removeEventListener('scrollend', onNavScrollEnd);
+    window.addEventListener('scrollend', onNavScrollEnd);
+    navTimer = setTimeout(endNav, wait);
+  }
+
   function goTo(i, smooth) {
-    if (!story.classList.contains('is-live')) { setBeat(i); beats[i].scrollIntoView({ behavior: smooth && !reduce ? 'smooth' : 'auto', block: 'start' }); return; }
+    if (isNaN(i) || i < 0 || i >= count) return;
+    var y;
+    if (!story.classList.contains('is-live')) {
+      // Stacked mode: place the beat just under the sticky header and the sticky step rail.
+      var header = document.querySelector('.site-header');
+      var rail = story.querySelector('.sg-story__rail');
+      var headerH = header ? header.getBoundingClientRect().height : 0;
+      var railH = rail ? rail.getBoundingClientRect().height : 0;
+      y = beats[i].getBoundingClientRect().top + window.pageYOffset - headerH - railH - 12;
+      beginNav(i, y, smooth && !reduce ? 900 : 150);
+      setBeat(i);
+      window.scrollTo({ top: navY, behavior: smooth && !reduce ? 'smooth' : 'auto' });
+      return;
+    }
+    // Live mode: the card swap is animated in place by setBeat, so move the track instantly.
     var stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
-    var y = trackTop() - stickyTop + range() * ((i + 0.5) / count);
+    y = trackTop() - stickyTop + range() * ((i + 0.5) / count);
+    beginNav(i, y, 160);
+    document.documentElement.classList.remove('sg-snap');
+    rootStyle.scrollBehavior = 'auto';
     setBeat(i);
-    window.scrollTo({ top: Math.round(y), behavior: smooth && !reduce ? 'smooth' : 'auto' });
+    window.scrollTo({ top: navY, behavior: 'auto' });
   }
   window.sgStoryGoTo = goTo;
 
