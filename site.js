@@ -98,6 +98,34 @@
 
   story.classList.add('is-live');
 
+  // Scroll brakes: one invisible snap anchor per beat, placed so the snapped scroll position is the middle
+  // of that beat's slice of the track (the same spot the 1 / 2 / 3 pills scroll to). Only present in live mode.
+  var snaps = [];
+  function syncSnaps() {
+    var live = story.classList.contains('is-live');
+    if (!live) {
+      snaps.forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
+      snaps = [];
+      document.documentElement.classList.remove('sg-snap');
+      return;
+    }
+    while (snaps.length < count) {
+      var el = document.createElement('div');
+      el.className = 'sg-snap';
+      el.setAttribute('aria-hidden', 'true');
+      track.appendChild(el);
+      snaps.push(el);
+    }
+    var stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
+    var padTop = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    var len = range();
+    for (var k = 0; k < snaps.length; k++) {
+      // snap target y = anchor doc top + scroll-margin-top - scroll-padding-top; we want trackTop - stickyTop + len * mid
+      snaps[k].style.top = (len * ((k + 0.5) / count) - stickyTop + padTop).toFixed(1) + 'px';
+    }
+    document.documentElement.classList.add('sg-snap');
+  }
+
   function setBeat(i) {
     if (i === current) return;
     current = i;
@@ -121,7 +149,7 @@
     var avail = screen.clientHeight - 16;
     var worst = 1;
     fits.forEach(function (el) { if (avail > 0) worst = Math.min(worst, avail / el.offsetHeight); });
-    if (worst < MIN_SCALE) { story.classList.remove('is-live'); story.classList.add('is-stacked'); return; }
+    if (worst < MIN_SCALE) { story.classList.remove('is-live'); story.classList.add('is-stacked'); syncSnaps(); return; }
     story.classList.remove('is-stacked');
     fits.forEach(function (el) {
       var h = el.offsetHeight;
@@ -131,6 +159,7 @@
         el.style.marginBottom = (-h * (1 - s)).toFixed(1) + 'px';
       }
     });
+    syncSnaps();
   }
 
   function range() {
