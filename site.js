@@ -59,7 +59,7 @@
         fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ city: city, email: email, list: 'outside-socal-regional-waitlist', page: location.pathname, timestamp: new Date().toISOString() })
+          body: JSON.stringify({ city: city, email: email, list: 'outside-socal-regional-waitlist', website: waitlist.elements.website ? waitlist.elements.website.value : '', page: location.pathname, timestamp: new Date().toISOString() })
         }).then(function (res) {
           if (!res.ok) throw new Error(String(res.status));
           done();

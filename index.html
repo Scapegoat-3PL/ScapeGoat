@@ -409,8 +409,7 @@
                     <div class="waitlist">
                         <h2 id="waitlist-title">Outside Southern California?</h2>
                         <p>Leave your city and email. We're opening one region at a time.</p>
-                        <!-- WAITLIST ENDPOINT STUB: set data-endpoint to the intake webhook URL (receives JSON: city, email, list, page, timestamp) or data-mailto to an inbox address. Until one is set, submitting shows a "opens shortly" note and nothing is sent. Keep these entries out of the post-sample follow-up sequence. -->
-                        <form class="waitlist-form" id="regional-waitlist-form" data-endpoint="" data-mailto="" novalidate>
+                        <form class="waitlist-form" id="regional-waitlist-form" data-endpoint="https://scapegoat-waitlist.sean-0a8.workers.dev" data-mailto="" novalidate>
                             <div class="field">
                                 <label for="waitlist-city">City, State</label>
                                 <input id="waitlist-city" name="city" type="text" autocomplete="address-level2" placeholder="Baytown, TX" required>
@@ -418,6 +417,10 @@
                             <div class="field">
                                 <label for="waitlist-email">Work Email</label>
                                 <input id="waitlist-email" name="email" type="email" autocomplete="email" required>
+                            </div>
+                            <div class="field" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+                                <label for="waitlist-website">Website</label>
+                                <input id="waitlist-website" name="website" type="text" tabindex="-1" autocomplete="off">
                             </div>
                             <button class="btn btn--outline" type="submit">Join regional waitlist</button>
                         </form>
@@ -467,6 +470,6 @@
         </div>
     </footer>
 
-    <script src="/site.js?v=11" defer></script>
+    <script src="/site.js?v=12" defer></script>
 </body>
 </html>
