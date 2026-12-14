@@ -117,6 +117,7 @@
     beats.forEach(function (b) { b.classList.remove('is-over'); });
     ['--sg-row', '--sg-kr', '--sg-kp', '--sg-extra', '--sg-ft', '--sg-fb'].forEach(function (n) { story.style.removeProperty(n); });
     story.querySelectorAll('.sg-fit').forEach(function (el) { el.style.zoom = ''; el.style.width = ''; el.style.transform = ''; el.style.marginBottom = ''; });
+    stage.style.paddingTop = ''; stage.style.paddingBottom = '';
   }
 
     function fitDesk() {
@@ -130,13 +131,23 @@
     fits.forEach(function (el, i) { el.style.zoom = '1'; el.style.transform = ''; el.style.marginBottom = ''; el.style.width = base[i] + 'px'; });
     var h = [];
     fits.forEach(function (el, i) { h[i] = el.offsetHeight; });
+    stage.style.paddingTop = ''; stage.style.paddingBottom = '';
     var cs = getComputedStyle(stage);
     var innerH = stage.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
-    var row = Math.min(vw - 48, 2300);
+    // Large screens: the walkthrough stops growing (about the size it has at 1536px wide) and stays centred.
+    var MAXW = 1600, MAXH = 1250;
+    if (innerH > MAXH) {
+      var padV = Math.floor((innerH - MAXH) / 2);
+      stage.style.paddingTop = (parseFloat(cs.paddingTop) + padV) + 'px';
+      stage.style.paddingBottom = (parseFloat(cs.paddingBottom) + padV) + 'px';
+      innerH = MAXH;
+    }
+    var vwc = Math.min(vw, MAXW);
+    var row = Math.min(vw - 48, MAXW - 48);
     var SHADOW = 16;
 
     // Heading, pills and caption sit in a band above the card and scale with the window.
-    var kr = clamp(Math.min(vw / 820, innerH / 380), 1.2, 2.3);
+    var kr = clamp(Math.min(vwc / 820, innerH / 380), 1.2, 2.3);
     story.style.setProperty('--sg-row', row + 'px');
     story.style.setProperty('--sg-kr', kr.toFixed(3));
     story.style.setProperty('--sg-kp', Math.min(kr, 1.6).toFixed(3));
@@ -155,9 +166,9 @@
     var area = innerH - band - 18 * kr;
 
     // Card zoom: the window width sets the target; the inbox is short, so it grows to fill the width and height.
-    var t = clamp(vw / 850, 1.45, 2.4);
+    var t = clamp(vwc / 850, 1.45, 2.4);
     var kk = [
-      Math.min(3, (row - SHADOW) / base[0], area / h[0]),
+      Math.min(2.2, (row - SHADOW) / base[0], area / h[0]),
       Math.min((row - SHADOW) / base[1], Math.max(t, Math.min(area / h[1], 2.8))),
       Math.min((row - SHADOW) / base[2], t)
     ];
