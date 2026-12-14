@@ -103,6 +103,7 @@
   var deskMQ = window.matchMedia('(min-width: 861px) and (min-height: 600px)');
   var wideMQ = window.matchMedia('(min-width: 1200px) and (min-height: 600px)');
   var colsMQ = window.matchMedia('(min-width: 1024px) and (min-height: 600px)');
+  var bigMQ = window.matchMedia('(min-width: 1600px) and (min-height: 700px)'); // large screens: step 1 inbox also fits the stage height
   var deskOn = false;
   var extra = 0;          // extra track height (px) used to scroll cards that are taller than the stage
   var over = [0, 0, 0];   // per step: how far (px) the card runs past the stage; it scrolls with the page
@@ -134,6 +135,7 @@
     fits.forEach(function (el, i) { h[i] = el.offsetHeight; });
     var target = Math.min(680, screen.clientWidth - 16);
     var kk0 = [target / 640, target / 560, target / 560];
+    if (bigMQ.matches && h[0] > 0) kk0[0] = Math.min(kk0[0], (screen.clientHeight - 12) / h[0]);
     fits.forEach(function (el, i) { el.style.zoom = kk0[i].toFixed(4); });
     kz = kk0;
     // A card taller than the stage (the long rate sheet, sometimes the brief) scrolls with the page.
@@ -430,7 +432,7 @@
 
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', function () { fit(); update(); });
-  [deskMQ, wideMQ, colsMQ].forEach(function (mq) {
+  [deskMQ, wideMQ, colsMQ, bigMQ].forEach(function (mq) {
     if (mq.addEventListener) mq.addEventListener('change', function () { fit(); update(); });
   });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); update(); });
