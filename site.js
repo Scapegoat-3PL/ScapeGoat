@@ -129,17 +129,17 @@
     story.style.setProperty('--sg-extra', '0px');
     stage.style.paddingTop = ''; stage.style.paddingBottom = '';
     rail.style.height = '';
-    fits.forEach(function (el) { el.style.zoom = '1'; el.style.transform = ''; el.style.marginBottom = ''; el.style.width = '560px'; });
+    fits.forEach(function (el, i) { el.style.zoom = '1'; el.style.transform = ''; el.style.marginBottom = ''; el.style.width = (i === 0 ? 640 : 560) + 'px'; });
     var h = [];
     fits.forEach(function (el, i) { h[i] = el.offsetHeight; });
     var target = Math.min(680, screen.clientWidth - 16);
-    var k = target / 560;
-    fits.forEach(function (el) { el.style.zoom = k.toFixed(4); });
-    kz = [k, k, k];
+    var kk0 = [target / 640, target / 560, target / 560];
+    fits.forEach(function (el, i) { el.style.zoom = kk0[i].toFixed(4); });
+    kz = kk0;
     // A card taller than the stage (the long rate sheet, sometimes the brief) scrolls with the page.
     var screenH = screen.clientHeight;
     extra = 0;
-    for (var i = 0; i < 3; i++) { over[i] = Math.max(0, Math.ceil(h[i] * k - screenH)); extra += over[i]; }
+    for (var i = 0; i < 3; i++) { over[i] = Math.max(0, Math.ceil(h[i] * kz[i] - screenH)); extra += over[i]; }
     story.style.setProperty('--sg-extra', extra + 'px');
     story.classList.toggle('is-long', extra > 0);
     beats.forEach(function (b, n) { b.classList.toggle('is-over', over[n] > 0); });
