@@ -112,20 +112,20 @@
 
   function clearDesk() {
     deskOn = false; extra = 0; over = [0, 0, 0]; lastOff = [-1, -1, -1];
-    story.classList.remove('is-tall', 'is-long', 'is-fade');
+    story.classList.remove('is-long', 'is-fade');
+    var railEl = story.querySelector('.sg-story__rail'); if (railEl) railEl.style.height = '';
     beats.forEach(function (b) { b.classList.remove('is-over'); });
-    ['--sg-row', '--sg-rail', '--sg-gap', '--sg-kr', '--sg-extra', '--sg-ft', '--sg-fb'].forEach(function (n) { story.style.removeProperty(n); });
+    ['--sg-row', '--sg-kr', '--sg-kp', '--sg-extra', '--sg-ft', '--sg-fb'].forEach(function (n) { story.style.removeProperty(n); });
     story.querySelectorAll('.sg-fit').forEach(function (el) { el.style.zoom = ''; el.style.width = ''; el.style.transform = ''; el.style.marginBottom = ''; });
   }
 
-  // Returns false when even step 1 / 2 would have to shrink too far (caller falls back to stacked mode).
-  function fitDesk() {
+    function fitDesk() {
     deskOn = true;
     var fits = story.querySelectorAll('.sg-fit');
+    var rail = story.querySelector('.sg-story__rail');
     var wide = wideMQ.matches;
     var base = wide ? [640, 560, 640] : [560, 560, 560];
     var vw = document.documentElement.clientWidth;
-    story.classList.remove('is-tall');
     story.style.setProperty('--sg-extra', '0px');
     fits.forEach(function (el, i) { el.style.zoom = '1'; el.style.transform = ''; el.style.marginBottom = ''; el.style.width = base[i] + 'px'; });
     var h = [];
@@ -133,53 +133,39 @@
     var cs = getComputedStyle(stage);
     var innerH = stage.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
     var row = Math.min(vw - 48, 2300);
-    var KMAX = 2, SHEETMAX = 1.7, SHADOW = 16, OVER = 1.17;
+    var SHADOW = 16;
 
-    function plan(tall) {
-      var rail, gap, W, H, kr, band = 0;
-      if (!tall) {
-        rail = clamp(row * 0.3, 300, 560); gap = clamp(row * 0.03, 32, 56); W = row - rail - gap; H = innerH; kr = Math.max(rail / 320, 0.9);
-      } else {
-        kr = clamp(row / 900, 1, 1.5); rail = 0; gap = 0; W = row; H = innerH;
-      }
-      return { rail: rail, gap: gap, kr: kr, W: W, H: H };
-    }
-    function ks(p, railBand) {
-      var Hh = p.H - railBand;
-      return [
-        Math.min(KMAX, (p.W - SHADOW) / base[0], (Hh - 8) / h[0]),
-        Math.min(KMAX, (p.W - SHADOW) / base[1], OVER * (Hh - 8) / h[1]),
-        Math.min(SHEETMAX, (p.W - SHADOW) / base[2])
-      ];
-    }
-    function apply(p, tall) {
-      story.classList.toggle('is-tall', tall);
-      story.style.setProperty('--sg-row', row + 'px');
-      story.style.setProperty('--sg-rail', p.rail + 'px');
-      story.style.setProperty('--sg-gap', p.gap + 'px');
-      story.style.setProperty('--sg-kr', p.kr.toFixed(3));
-    }
+    // Heading, pills and caption sit in a band above the card and scale with the window.
+    var kr = clamp(Math.min(vw / 820, innerH / 380), 1.2, 2.3);
+    story.style.setProperty('--sg-row', row + 'px');
+    story.style.setProperty('--sg-kr', kr.toFixed(3));
+    story.style.setProperty('--sg-kp', Math.min(kr, 1.6).toFixed(3));
+    rail.style.height = '';
+    var capEls = story.querySelectorAll('.sg-caption');
+    var band = rail.offsetHeight;
+    capEls.forEach(function (c) {
+      var was = c.className;
+      capEls.forEach(function (o) { o.style.display = 'none'; });
+      c.style.display = 'block';
+      band = Math.max(band, rail.offsetHeight);
+      capEls.forEach(function (o) { o.style.display = ''; });
+      c.className = was;
+    });
+    rail.style.height = band + 'px';
+    var area = innerH - band - 18 * kr;
 
-    var side = plan(false);
-    var kSide = ks(side, 0);
-    var pick = side, kPick = kSide, tall = false;
+    // Card zoom: the window width sets the target; the inbox is short, so it grows to fill the width and height.
+    var t = clamp(vw / 850, 1.45, 2.4);
+    var kk = [
+      Math.min(3, (row - SHADOW) / base[0], area / h[0]),
+      Math.min((row - SHADOW) / base[1], Math.max(t, Math.min(area / h[1], 2.8))),
+      Math.min((row - SHADOW) / base[2], t)
+    ];
+    kk[0] = Math.max(kk[0], Math.min(t, (row - SHADOW) / base[0]));
+    fits.forEach(function (el, i) { el.style.zoom = kk[i].toFixed(4); });
+    kz = kk;
 
-    // Tall window: try the rail above the card and keep it when the cards come out clearly bigger.
-    if (innerH > 760) {
-      var col = plan(true);
-      apply(col, true);
-      var band = (story.querySelector('.sg-story__rail').offsetHeight || 0) + 20 * col.kr;
-      var kCol = ks(col, band);
-      var area = function (k) { return k[0] * k[0] + k[1] * k[1]; };
-      if (kCol[0] >= 1 && kCol[1] >= kSide[1] * 0.97 && area(kCol) > area(kSide) * 1.15) { pick = col; kPick = kCol; tall = true; }
-    }
-    apply(pick, tall);
-
-    if (Math.min(kPick[0], kPick[1]) < 0.7) { clearDesk(); return false; }
-    fits.forEach(function (el, i) { el.style.zoom = kPick[i].toFixed(4); });
-    kz = kPick;
-
-    // A card taller than the stage (the long rate sheet, and the brief in short windows) scrolls with the page:
+    // A card taller than the stage (the long rate sheet, and usually the brief) scrolls with the page:
     // each one adds the part below the fold to the track.
     var screenH = screen.clientHeight;
     extra = 0;
