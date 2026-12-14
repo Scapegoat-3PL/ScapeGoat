@@ -565,3 +565,31 @@ html.sg-snap { scroll-snap-type: y proximity; }
   .site-nav__actions .btn { white-space: nowrap; padding: 8px 10px; font-size: 13px; }
   .brand__name { font-size: 22px; }
 }
+
+/* Desktop wheel scrolling and larger walkthrough (same desktop-only scope as the block above).
+   The phone scroll brakes (scroll-snap-stop: always) swallow single mouse-wheel notches on desktop,
+   so snapping is switched off here; the snap anchors are inert while it is off. */
+@media (min-width: 861px) and (min-height: 600px) {
+  html.sg-snap { scroll-snap-type: none; }
+  .sg-story .sg-snap { scroll-snap-align: none; scroll-snap-stop: normal; }
+
+  /* Scale the whole walkthrough up: card column up to about 760px, wider rail, larger type. */
+  .sg-story.is-live {
+    --sg-stage-h: calc(100 * var(--sg-vh) - var(--header-h));
+    --sg-row-w: min(calc(88vw - 40px), 1500px);
+    --sg-k: clamp(1, min(calc((var(--sg-row-w) - 460px - 64px) / 560px), calc((100 * var(--sg-vh) - var(--header-h) - 56px) / 650px)), 1.6);
+    --sg-rail-w: clamp(340px, calc(330px * var(--sg-k)), 460px);
+  }
+  .sg-story.is-live .sg-story__stage { top: var(--header-h); }
+  .sg-story.is-live .sg-story__inner { max-width: max(var(--wrap), calc(var(--sg-row-w) + 40px)); }
+  .sg-story.is-live .sg-story__stage { padding-top: 16px; padding-bottom: 16px; }
+  .sg-story.is-live .sg-story__inner { gap: clamp(32px, 4vw, 64px); }
+  .sg-story.is-live .sg-story__rail { flex: 0 0 var(--sg-rail-w); }
+  .sg-story.is-live .sg-screen { flex: 0 1 calc(560px * var(--sg-k)); }
+  .sg-story.is-live .sg-fit { width: 560px; max-width: none; zoom: var(--sg-k); transform-origin: center center; }
+  .sg-story.is-live .sg-story__title { font-size: calc(34px * var(--sg-k)); margin-bottom: calc(18px * var(--sg-k)); }
+  .sg-story.is-live .sg-pill { font-size: calc(14px * var(--sg-k)); padding: calc(9px * var(--sg-k)) calc(6px * var(--sg-k)); }
+  .sg-story.is-live .sg-caption { font-size: calc(17px * var(--sg-k)); }
+  .sg-story.is-live .sg-caption strong { font-size: calc(24px * var(--sg-k)); }
+  .sg-story.is-live .sg-caption.is-active { margin-top: calc(18px * var(--sg-k)); }
+}
