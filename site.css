@@ -743,3 +743,37 @@ html.sg-snap { scroll-snap-type: y proximity; }
 @media (min-width: 1024px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   .sg-story.is-live .sg-beat.is-active .sg-mail--new { animation: sgNewRowPulse 1.6s ease-out 0.3s 1 both; }
 }
+
+/* ==========================================================================
+   Desktop header logo (>= 1024px): the framed goat + wordmark replaces the
+   small badge and text name; the large centered logo above the headline is
+   dropped. Phones and tablets keep the badge and the large logo as before.
+   ========================================================================== */
+.brand__wordmark { display: none; }
+@media (min-width: 1024px) {
+  .hero-wordmark { display: none; }
+  .brand__wordmark { display: block; height: 56px; width: auto; aspect-ratio: 520 / 168; filter: contrast(1.1) brightness(1.05); mix-blend-mode: multiply; }
+  .brand:has(.brand__wordmark) .brand__logo, .brand:has(.brand__wordmark) .brand__name { display: none; }
+}
+
+/* ==========================================================================
+   Large desktop screens (>= 1600px wide and >= 900px tall). The headline and
+   CTA sit in the left column of the first screen, the step 1 inbox sits on the
+   right, and How It Works with its steps sits under the headline. The headline
+   scrolls away while the walkthrough stays pinned, so nothing stacks on top of
+   anything and there is no empty band before the walkthrough.
+   ========================================================================== */
+@media (min-width: 1600px) and (min-height: 900px) {
+  main:has(> .sg-story.is-live) { position: relative; --sg-top-h: 352px; }
+  main:has(> .sg-story.is-live) > .sg-top { position: absolute; top: 0; left: 0; right: 0; z-index: 7; padding: 32px 0 0; text-align: left; pointer-events: none; }
+  main:has(> .sg-story.is-live) > .sg-top .wrap { max-width: 1440px; }
+  main:has(> .sg-story.is-live) > .sg-top .wrap > * { pointer-events: auto; }
+  main:has(> .sg-story.is-live) > .sg-top h1 { font-size: 64px; max-width: 600px; margin: 0 0 20px; }
+  main:has(> .sg-story.is-live) > .sg-top .sg-top__sub { font-size: 21px; max-width: 600px; margin: 0 0 26px; }
+
+  .sg-story.is-live .sg-story__stage { padding: 32px 0 24px; }
+  .sg-story.is-live .sg-story__inner { max-width: 1440px; grid-template-columns: 600px minmax(0, 1fr); column-gap: 40px; align-items: start; }
+  .sg-story.is-live .sg-story__rail { align-self: start; padding-top: var(--sg-top-h); }
+  .sg-story.is-live .sg-captions { max-width: 520px; }
+  .sg-story.is-live .sg-beat[data-beat="0"] { justify-content: flex-start; }
+}
