@@ -739,7 +739,7 @@ html.sg-snap { scroll-snap-type: y proximity; }
   .sg-mail--new .sg-badge { font-size: 11px; }
   .sg-mail__star { justify-self: start; }
 }
-@keyframes sgMailPulse { 0% { background: #FFD3BC; } 100% { background: var(--tint); } }
+@keyframes sgNewRowPulse { 0% { background: #FFD3BC; } 100% { background: var(--tint); } }
 @media (min-width: 1024px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
-  .sg-story.is-live .sg-beat.is-active .sg-mail--new { animation: sgMailPulse 1.6s ease-out 0.3s 1 both; }
+  .sg-story.is-live .sg-beat.is-active .sg-mail--new { animation: sgNewRowPulse 1.6s ease-out 0.3s 1 both; }
 }
