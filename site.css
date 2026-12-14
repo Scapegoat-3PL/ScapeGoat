@@ -558,28 +558,51 @@ html.sg-snap { scroll-snap-type: y proximity; }
 }
 
 /* ==========================================================================
-   Desktop walkthrough layout (>= 861px wide and >= 600px tall; the width is the
-   same breakpoint as the existing two-column rules above). Phones in portrait
-   or landscape and portrait tablets never match.
-   Layout only: the heading, step pills and caption sit beside the active
-   card, both centred on the same line in a stage that is capped in height
-   so tall windows do not leave the walkthrough stranded.
+   Desktop walkthrough (>= 861px wide and >= 600px tall). Phones in portrait or
+   landscape and portrait tablets never match. site.js measures the window and
+   sets --sg-row, --sg-rail, --sg-gap and --sg-kr on .sg-story, and the zoom of
+   each card. Step 3 is a long single-column rate sheet that scrolls with the
+   page inside the pinned stage (--sg-extra adds that scroll distance to the
+   track). Tall, narrower windows put the step rail above the card (.is-tall).
+   The mouse wheel drives the page, so scroll snapping is off here.
    ========================================================================== */
 @media (min-width: 861px) and (min-height: 600px) {
-  .sg-story.is-live { --sg-vh: 1vh; --sg-stage-h: min(calc(100 * var(--sg-vh) - var(--header-h)), 740px); --sg-run: min(calc(96 * var(--sg-vh)), 780px); }
+  html.sg-snap { scroll-snap-type: none; }
+  .sg-story .sg-snap { scroll-snap-align: none; scroll-snap-stop: normal; }
+
+  .sg-story.is-live { --sg-vh: 1vh; --sg-run: min(calc(96 * var(--sg-vh)), 780px); --sg-extra: 0px; --sg-kr: 1; --sg-gap: 48px; --sg-rail: 340px; --sg-row: 1120px; }
   @supports (height: 100svh) {
     .sg-story.is-live { --sg-vh: 1svh; }
   }
-  .sg-story.is-live .sg-story__track { height: calc(var(--sg-stage-h) + 3 * var(--sg-run)); }
-  .sg-story.is-live .sg-story__stage {
-    height: var(--sg-stage-h);
-    top: calc(var(--header-h) + (100 * var(--sg-vh) - var(--header-h) - var(--sg-stage-h)) * 0.4);
-  }
-  .sg-story.is-live .sg-story__inner { justify-content: center; align-items: stretch; gap: clamp(32px, 4vw, 64px); }
-  .sg-story.is-live .sg-story__rail { flex: 0 0 340px; justify-content: center; }
-  .sg-story.is-live .sg-screen { flex: 0 1 560px; min-width: 0; }
+  .sg-story.is-live .sg-story__track { height: calc(100 * var(--sg-vh) - var(--header-h) + 3 * var(--sg-run) + var(--sg-extra)); }
+  .sg-story.is-live .sg-story__stage { top: var(--header-h); padding: 12px 0; }
+  .sg-story.is-live .sg-story__inner { max-width: none; width: var(--sg-row); padding: 0; flex-direction: row; align-items: stretch; justify-content: center; gap: var(--sg-gap); }
+  .sg-story.is-live .sg-story__rail { flex: 0 0 var(--sg-rail); display: flex; flex-direction: column; justify-content: center; }
+  .sg-story.is-live .sg-screen { flex: 1 1 0; min-width: 0; }
   .sg-story.is-live .sg-beat { justify-content: center; }
+  .sg-story.is-live .sg-beat.is-over { justify-content: flex-start; }
+  .sg-story.is-live .sg-fit { width: 560px; max-width: none; margin: 0 auto; flex: none; transform-origin: top center; }
+  .sg-story.is-live .sg-story__title { font-size: calc(34px * var(--sg-kr)); margin-bottom: calc(18px * var(--sg-kr)); }
+  .sg-story.is-live .sg-pill { font-size: calc(14px * var(--sg-kr)); padding: calc(9px * var(--sg-kr)) calc(6px * var(--sg-kr)); }
+  .sg-story.is-live .sg-caption { font-size: calc(17px * var(--sg-kr)); }
+  .sg-story.is-live .sg-caption strong { font-size: calc(24px * var(--sg-kr)); margin-bottom: calc(4px * var(--sg-kr)); }
+  .sg-story.is-live .sg-caption.is-active { margin-top: calc(18px * var(--sg-kr)); }
   .sg-top { padding-bottom: 12px; }
+
+  /* Long rate sheet: fades at the stage edges while it scrolls */
+  .sg-story.is-live.is-fade .sg-screen {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--sg-ft, 0px), #000 calc(100% - var(--sg-fb, 0px)), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--sg-ft, 0px), #000 calc(100% - var(--sg-fb, 0px)), transparent 100%);
+  }
+
+  /* Tall, narrower windows: rail above the card so the card can use the full width */
+  .sg-story.is-live.is-tall .sg-story__inner { flex-direction: column; justify-content: flex-start; gap: calc(20px * var(--sg-kr)); }
+  .sg-story.is-live.is-tall .sg-story__rail { padding-top: calc(10px * var(--sg-kr)); flex: 0 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: calc(48px * var(--sg-kr)); align-items: center; }
+  .sg-story.is-live.is-tall .sg-story__title { grid-column: 1; grid-row: 1; margin-bottom: calc(12px * var(--sg-kr)); }
+  .sg-story.is-live.is-tall .sg-pills { grid-column: 1; grid-row: 2; }
+  .sg-story.is-live.is-tall .sg-captions { grid-column: 2; grid-row: 1 / span 2; }
+  .sg-story.is-live.is-tall .sg-caption.is-active { margin-top: 0; }
+  .sg-story.is-live.is-tall .sg-screen { flex: 1 1 auto; min-height: 0; min-width: 0; }
 }
 
 /* Header at the narrow end of the desktop range: keep the nav on one line instead of wrapping */
@@ -593,52 +616,13 @@ html.sg-snap { scroll-snap-type: y proximity; }
   .brand__name { font-size: 22px; }
 }
 
-/* Desktop wheel scrolling and larger walkthrough (same desktop-only scope as the block above).
-   The phone scroll brakes (scroll-snap-stop: always) swallow single mouse-wheel notches on desktop,
-   so snapping is switched off here; the snap anchors are inert while it is off. */
-@media (min-width: 861px) and (min-height: 600px) {
-  html.sg-snap { scroll-snap-type: none; }
-  .sg-story .sg-snap { scroll-snap-align: none; scroll-snap-stop: normal; }
-
-  /* Scale the whole walkthrough up: card column up to about 760px, wider rail, larger type. */
-  .sg-story.is-live {
-    --sg-stage-h: calc(100 * var(--sg-vh) - var(--header-h));
-    --sg-row-w: min(calc(88vw - 40px), 1500px);
-    --sg-k: clamp(1, min(calc((var(--sg-row-w) - 460px - 64px) / 560px), calc((100 * var(--sg-vh) - var(--header-h) - 56px) / 650px)), 1.6);
-    --sg-rail-w: clamp(340px, calc(330px * var(--sg-k)), 460px);
-  }
-  .sg-story.is-live .sg-story__stage { top: var(--header-h); }
-  .sg-story.is-live .sg-story__inner { max-width: max(var(--wrap), calc(var(--sg-row-w) + 40px)); }
-  .sg-story.is-live .sg-story__stage { padding-top: 16px; padding-bottom: 16px; }
-  .sg-story.is-live .sg-story__inner { gap: clamp(32px, 4vw, 64px); }
-  .sg-story.is-live .sg-story__rail { flex: 0 0 var(--sg-rail-w); }
-  .sg-story.is-live .sg-screen { flex: 0 1 calc(560px * var(--sg-k)); }
-  .sg-story.is-live .sg-fit { width: 560px; max-width: none; zoom: var(--sg-k); transform-origin: center center; }
-  .sg-story.is-live .sg-story__title { font-size: calc(34px * var(--sg-k)); margin-bottom: calc(18px * var(--sg-k)); }
-  .sg-story.is-live .sg-pill { font-size: calc(14px * var(--sg-k)); padding: calc(9px * var(--sg-k)) calc(6px * var(--sg-k)); }
-  .sg-story.is-live .sg-caption { font-size: calc(17px * var(--sg-k)); }
-  .sg-story.is-live .sg-caption strong { font-size: calc(24px * var(--sg-k)); }
-  .sg-story.is-live .sg-caption.is-active { margin-top: calc(18px * var(--sg-k)); }
-}
-
-/* Desktop, wide windows: full rate card. Same card, extra rows and an Administrative & Misc section appear,
-   laid out in two columns beside the step rail. Phones, tablets and short windows keep the short card. */
+/* Desktop, wide windows: full rate sheet. Same card, extra rows and an Administrative & Misc section appear,
+   laid out as one long column like a printed rate sheet. Phones, tablets and short windows keep the short card. */
 @media (min-width: 1200px) and (min-height: 600px) {
-  .sg-story.is-live {
-    --sg-gap: clamp(32px, 4vw, 64px);
-    --sg-avail: calc(var(--sg-row-w) - var(--sg-rail-w) - var(--sg-gap));
-    --sg-k0: clamp(1, min(var(--sg-k), calc(var(--sg-avail) / 640px)), 1.6);
-    --sg-k3: clamp(0.85, min(calc(var(--sg-avail) / 740px), calc((100 * var(--sg-vh) - var(--header-h) - 56px) / 670px)), 1.6);
-  }
-  .sg-story.is-live .sg-screen { flex: 0 1 max(calc(640px * var(--sg-k0)), calc(740px * var(--sg-k3))); }
-  .sg-story.is-live .sg-beat[data-beat="0"] .sg-fit { width: 640px; zoom: var(--sg-k0); }
-  .sg-story.is-live .sg-beat[data-beat="2"] .sg-fit { width: 740px; zoom: var(--sg-k3); }
   .sg-story.is-live .sg-desk { display: block; }
   .sg-story.is-live tr.sg-desk { display: table-row; }
   .sg-story.is-live .sg-guard__short { display: none; }
-  .sg-story.is-live .sg-card__body { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; align-items: start; padding: 14px 16px 16px; }
-  .sg-story.is-live .sg-card__col { display: block; min-width: 0; }
-  .sg-story.is-live .sg-card__cta { grid-column: 1 / -1; margin-top: 2px; }
+  .sg-story.is-live .sg-card__body { padding: 16px 16px 18px; }
   .sg-story.is-live .sg-rates tr.sg-end:not(.sg-solo) th, .sg-story.is-live .sg-rates tr.sg-end:not(.sg-solo) td { border-bottom: 2px solid var(--ink); }
   .sg-story.is-live .sg-rates tr.sg-desk:last-child th, .sg-story.is-live .sg-rates tr.sg-desk:last-child td { border-bottom: 0; }
   .sg-story.is-live .sg-guard p + p, .sg-story.is-live .sg-guard .sg-desk p + p { margin-top: 6px; }

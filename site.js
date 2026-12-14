@@ -96,6 +96,122 @@
   var inView = false;
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+
+  // ---- Desktop layout (>= 861px wide and >= 600px tall; the same query the stylesheet uses) ----
+  // Cards are scaled to the window with CSS zoom: steps 1 and 2 fit the pinned stage; step 3 is a long
+  // single-column rate sheet that is scaled by width only and scrolls with the page inside the stage.
+  var deskMQ = window.matchMedia('(min-width: 861px) and (min-height: 600px)');
+  var wideMQ = window.matchMedia('(min-width: 1200px) and (min-height: 600px)');
+  var deskOn = false;
+  var extra = 0;          // extra track height (px) used to scroll cards that are taller than the stage
+  var over = [0, 0, 0];   // per step: how far (px) the card runs past the stage; it scrolls with the page
+  var kz = [1, 1, 1];     // per step: zoom applied to the card
+  var lastOff = [-1, -1, -1];
+
+  function clamp(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
+
+  function clearDesk() {
+    deskOn = false; extra = 0; over = [0, 0, 0]; lastOff = [-1, -1, -1];
+    story.classList.remove('is-tall', 'is-long', 'is-fade');
+    beats.forEach(function (b) { b.classList.remove('is-over'); });
+    ['--sg-row', '--sg-rail', '--sg-gap', '--sg-kr', '--sg-extra', '--sg-ft', '--sg-fb'].forEach(function (n) { story.style.removeProperty(n); });
+    story.querySelectorAll('.sg-fit').forEach(function (el) { el.style.zoom = ''; el.style.width = ''; el.style.transform = ''; el.style.marginBottom = ''; });
+  }
+
+  // Returns false when even step 1 / 2 would have to shrink too far (caller falls back to stacked mode).
+  function fitDesk() {
+    deskOn = true;
+    var fits = story.querySelectorAll('.sg-fit');
+    var wide = wideMQ.matches;
+    var base = wide ? [640, 560, 640] : [560, 560, 560];
+    var vw = document.documentElement.clientWidth;
+    story.classList.remove('is-tall');
+    story.style.setProperty('--sg-extra', '0px');
+    fits.forEach(function (el, i) { el.style.zoom = '1'; el.style.transform = ''; el.style.marginBottom = ''; el.style.width = base[i] + 'px'; });
+    var h = [];
+    fits.forEach(function (el, i) { h[i] = el.offsetHeight; });
+    var cs = getComputedStyle(stage);
+    var innerH = stage.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    var row = Math.min(vw - 48, 2300);
+    var KMAX = 2, SHEETMAX = 1.7, SHADOW = 16, OVER = 1.17;
+
+    function plan(tall) {
+      var rail, gap, W, H, kr, band = 0;
+      if (!tall) {
+        rail = clamp(row * 0.3, 300, 560); gap = clamp(row * 0.03, 32, 56); W = row - rail - gap; H = innerH; kr = Math.max(rail / 320, 0.9);
+      } else {
+        kr = clamp(row / 900, 1, 1.5); rail = 0; gap = 0; W = row; H = innerH;
+      }
+      return { rail: rail, gap: gap, kr: kr, W: W, H: H };
+    }
+    function ks(p, railBand) {
+      var Hh = p.H - railBand;
+      return [
+        Math.min(KMAX, (p.W - SHADOW) / base[0], (Hh - 8) / h[0]),
+        Math.min(KMAX, (p.W - SHADOW) / base[1], OVER * (Hh - 8) / h[1]),
+        Math.min(SHEETMAX, (p.W - SHADOW) / base[2])
+      ];
+    }
+    function apply(p, tall) {
+      story.classList.toggle('is-tall', tall);
+      story.style.setProperty('--sg-row', row + 'px');
+      story.style.setProperty('--sg-rail', p.rail + 'px');
+      story.style.setProperty('--sg-gap', p.gap + 'px');
+      story.style.setProperty('--sg-kr', p.kr.toFixed(3));
+    }
+
+    var side = plan(false);
+    var kSide = ks(side, 0);
+    var pick = side, kPick = kSide, tall = false;
+
+    // Tall window: try the rail above the card and keep it when the cards come out clearly bigger.
+    if (innerH > 760) {
+      var col = plan(true);
+      apply(col, true);
+      var band = (story.querySelector('.sg-story__rail').offsetHeight || 0) + 20 * col.kr;
+      var kCol = ks(col, band);
+      var area = function (k) { return k[0] * k[0] + k[1] * k[1]; };
+      if (kCol[0] >= 1 && kCol[1] >= kSide[1] * 0.97 && area(kCol) > area(kSide) * 1.15) { pick = col; kPick = kCol; tall = true; }
+    }
+    apply(pick, tall);
+
+    if (Math.min(kPick[0], kPick[1]) < 0.7) { clearDesk(); return false; }
+    fits.forEach(function (el, i) { el.style.zoom = kPick[i].toFixed(4); });
+    kz = kPick;
+
+    // A card taller than the stage (the long rate sheet, and the brief in short windows) scrolls with the page:
+    // each one adds the part below the fold to the track.
+    var screenH = screen.clientHeight;
+    extra = 0;
+    for (var i = 0; i < 3; i++) { over[i] = Math.max(0, Math.ceil(h[i] * kz[i] - screenH)); extra += over[i]; }
+    story.style.setProperty('--sg-extra', extra + 'px');
+    story.classList.toggle('is-long', extra > 0);
+    beats.forEach(function (b, k) { b.classList.toggle('is-over', over[k] > 0); });
+    lastOff = [-1, -1, -1];
+    return true;
+  }
+
+  // Slice lengths on desktop: every step gets one run, plus the distance its card scrolls (if it is taller than the stage).
+  function deskRun() { return (range() - extra) / count; }
+  function deskStart(i) { var run = deskRun(), st = 0; for (var k = 0; k < i; k++) st += run + over[k]; return st; }
+
+  function deskUpdate(y) {
+    var run = deskRun(), st = 0, i = 0;
+    for (var k = 0; k < count; k++) {
+      if (y >= st + run + over[k] && k < count - 1) { st += run + over[k]; i = k + 1; } else { i = k; break; }
+    }
+    setBeat(i);
+    var fit = beats[i].querySelector('.sg-fit');
+    var off = over[i] > 0 ? Math.round(clamp(y - st - run * 0.25, 0, over[i])) : 0;
+    if (off !== lastOff[i]) {
+      lastOff[i] = off;
+      fit.style.transform = off ? 'translateY(' + (-off / kz[i]).toFixed(2) + 'px)' : '';
+      story.style.setProperty('--sg-ft', Math.min(off, 28) + 'px');
+      story.style.setProperty('--sg-fb', Math.min(over[i] - off, 28) + 'px');
+    }
+    story.classList.toggle('is-fade', over[i] > 0);
+  }
+
   story.classList.add('is-live');
 
   // Scroll brakes: one invisible snap anchor per beat, placed so the snapped scroll position is the middle
@@ -144,6 +260,11 @@
   var MIN_SCALE = 0.7;
   function fit() {
     story.classList.add('is-live');
+    if (deskMQ.matches) {
+      if (fitDesk()) { story.classList.remove('is-stacked'); syncSnaps(); return; }
+      story.classList.remove('is-live'); story.classList.add('is-stacked'); syncSnaps(); return;
+    }
+    if (deskOn) clearDesk();
     var fits = story.querySelectorAll('.sg-fit');
     fits.forEach(function (el) { el.style.transform = ''; el.style.marginBottom = ''; });
     var avail = screen.clientHeight - 16;
@@ -175,6 +296,10 @@
     if (navLock) return;
     if (!story.classList.contains('is-live')) { updateStacked(); return; }
     var stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
+    if (deskOn) {
+      deskUpdate(clamp(window.pageYOffset + stickyTop - trackTop(), 0, range() - 0.01));
+      return;
+    }
     var p = (window.pageYOffset + stickyTop - trackTop()) / range();
     p = Math.min(Math.max(p, 0), 0.9999);
     setBeat(Math.floor(p * count));
@@ -252,7 +377,12 @@
     }
     // Live mode: the card swap is animated in place by setBeat, so move the track instantly.
     var stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
-    y = trackTop() - stickyTop + range() * ((i + 0.5) / count);
+    if (deskOn) {
+      // Desktop: the middle of a step; a card that scrolls lands with its top showing.
+      y = trackTop() - stickyTop + deskStart(i) + deskRun() * (over[i] > 0 ? 0.12 : 0.5);
+    } else {
+      y = trackTop() - stickyTop + range() * ((i + 0.5) / count);
+    }
     beginNav(i, y, 160);
     document.documentElement.classList.remove('sg-snap');
     rootStyle.scrollBehavior = 'auto';
@@ -275,6 +405,9 @@
 
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', function () { fit(); update(); });
+  [deskMQ, wideMQ].forEach(function (mq) {
+    if (mq.addEventListener) mq.addEventListener('change', function () { fit(); update(); });
+  });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); update(); });
   window.addEventListener('load', function () { fit(); update(); });
   setBeat(0);
