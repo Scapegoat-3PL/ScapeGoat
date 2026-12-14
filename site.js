@@ -102,6 +102,7 @@
   // single-column rate sheet that is scaled by width only and scrolls with the page inside the stage.
   var deskMQ = window.matchMedia('(min-width: 861px) and (min-height: 600px)');
   var wideMQ = window.matchMedia('(min-width: 1200px) and (min-height: 600px)');
+  var colsMQ = window.matchMedia('(min-width: 1024px) and (min-height: 600px)');
   var deskOn = false;
   var extra = 0;          // extra track height (px) used to scroll cards that are taller than the stage
   var over = [0, 0, 0];   // per step: how far (px) the card runs past the stage; it scrolls with the page
@@ -120,7 +121,34 @@
     stage.style.paddingTop = ''; stage.style.paddingBottom = '';
   }
 
-    function fitDesk() {
+    // Two-column desktop (>= 1024px wide): every card has the same visual width, set by the right column.
+  function fitDeskCols() {
+    deskOn = true;
+    var fits = story.querySelectorAll('.sg-fit');
+    var rail = story.querySelector('.sg-story__rail');
+    story.style.setProperty('--sg-extra', '0px');
+    stage.style.paddingTop = ''; stage.style.paddingBottom = '';
+    rail.style.height = '';
+    fits.forEach(function (el) { el.style.zoom = '1'; el.style.transform = ''; el.style.marginBottom = ''; el.style.width = '560px'; });
+    var h = [];
+    fits.forEach(function (el, i) { h[i] = el.offsetHeight; });
+    var target = Math.min(680, screen.clientWidth - 16);
+    var k = target / 560;
+    fits.forEach(function (el) { el.style.zoom = k.toFixed(4); });
+    kz = [k, k, k];
+    // A card taller than the stage (the long rate sheet, sometimes the brief) scrolls with the page.
+    var screenH = screen.clientHeight;
+    extra = 0;
+    for (var i = 0; i < 3; i++) { over[i] = Math.max(0, Math.ceil(h[i] * k - screenH)); extra += over[i]; }
+    story.style.setProperty('--sg-extra', extra + 'px');
+    story.classList.toggle('is-long', extra > 0);
+    beats.forEach(function (b, n) { b.classList.toggle('is-over', over[n] > 0); });
+    lastOff = [-1, -1, -1];
+    return true;
+  }
+
+  // 861 to 1023px wide: heading band above the card.
+  function fitDesk() {
     deskOn = true;
     var fits = story.querySelectorAll('.sg-fit');
     var rail = story.querySelector('.sg-story__rail');
@@ -258,7 +286,7 @@
   function fit() {
     story.classList.add('is-live');
     if (deskMQ.matches) {
-      if (fitDesk()) { story.classList.remove('is-stacked'); syncSnaps(); return; }
+      if (colsMQ.matches ? fitDeskCols() : fitDesk()) { story.classList.remove('is-stacked'); syncSnaps(); return; }
       story.classList.remove('is-live'); story.classList.add('is-stacked'); syncSnaps(); return;
     }
     if (deskOn) clearDesk();
@@ -402,7 +430,7 @@
 
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', function () { fit(); update(); });
-  [deskMQ, wideMQ].forEach(function (mq) {
+  [deskMQ, wideMQ, colsMQ].forEach(function (mq) {
     if (mq.addEventListener) mq.addEventListener('change', function () { fit(); update(); });
   });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); update(); });
@@ -410,4 +438,30 @@
   setBeat(0);
   fit();
   update();
+})();
+
+
+/* Homepage form section (desktop, 1200px and wider): a static, scaled copy of the sample rate card sits beside the
+   form. It is cloned from the walkthrough card, hidden from assistive tech, and removed again when the window
+   gets smaller. Only runs where [data-sg-preview] exists (index.html). */
+(function () {
+  var host = document.querySelector('[data-sg-preview]');
+  var src = document.querySelector('.sg-story .sg-card');
+  if (!host || !src || !window.matchMedia) return;
+  var mq = window.matchMedia('(min-width: 1200px) and (min-height: 600px)');
+  function sync() {
+    if (mq.matches) {
+      if (host.firstChild) return;
+      var c = src.cloneNode(true);
+      c.removeAttribute('aria-label');
+      c.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
+      var cta = c.querySelector('.sg-card__cta');
+      if (cta && cta.parentNode) cta.parentNode.removeChild(cta);
+      host.appendChild(c);
+    } else {
+      while (host.firstChild) host.removeChild(host.firstChild);
+    }
+  }
+  sync();
+  if (mq.addEventListener) mq.addEventListener('change', sync);
 })();
