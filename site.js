@@ -29,8 +29,35 @@
         formCard.classList.remove('flash');
         void formCard.offsetWidth;
         formCard.classList.add('flash');
+        if (window.innerWidth <= 600) settleOnForm();
       });
     });
+  }
+
+  // Phones: the pinned walkthrough changes the page height while the long smooth scroll to the form is running,
+  // so the scroll can stop a few px off. Once it stops, put the form heading on its exact spot (the section's
+  // scroll margin). A touch or wheel during the scroll cancels the correction.
+  function settleOnForm() {
+    var last = -1, still = 0, ticks = 0, cancelled = false;
+    function cancel() { cancelled = true; }
+    window.addEventListener('touchstart', cancel, { once: true, passive: true });
+    window.addEventListener('wheel', cancel, { once: true, passive: true });
+    (function poll() {
+      if (cancelled) return;
+      var y = window.pageYOffset;
+      still = Math.abs(y - last) < 0.5 ? still + 1 : 0;
+      last = y;
+      ticks += 1;
+      if (still >= 3 || ticks > 40) {
+        var root = document.documentElement;
+        var prev = root.style.scrollBehavior;
+        root.style.scrollBehavior = 'auto';
+        formCard.scrollIntoView(true);
+        root.style.scrollBehavior = prev;
+        return;
+      }
+      setTimeout(poll, 100);
+    })();
   }
 
   // Regional waitlist. Set data-endpoint (POST JSON) or data-mailto on the form to go live.

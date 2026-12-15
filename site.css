@@ -508,6 +508,16 @@ html.sg-snap { scroll-snap-type: y proximity; }
 .sg-payoff.flash { animation: none; }
 .sg-payoff.flash .form-card { animation: formPulse 1.2s ease-in-out; }
 
+/* Phones: a "sample rate card" link lands the form heading just under the sticky header, with the form directly below it.
+   The section has 36px of top padding and the page scrolls to header height + 16px, so a -40px scroll margin puts the heading 8px under the header. */
+@media (max-width: 600px) {
+  #test-lead-form { scroll-margin-top: -40px; }
+  .sg-payoff h2 { margin-bottom: 6px; }
+  .sg-payoff__lead { font-size: 16px; line-height: 1.4; margin-bottom: 8px; }
+  .sg-payoff .form-card { padding-top: 10px; }
+  .sg-payoff .form-embed.hk-embed-card { padding-top: 0; }
+}
+
 /* Quiet editorial close */
 .sg-close { padding: 40px 0 56px; }
 .sg-quote { margin: 0 auto 36px; max-width: 820px; padding: 0; border: 0; }
