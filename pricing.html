@@ -196,18 +196,32 @@
                     <h2>Optional Custom Formfill</h2>
                     <div class="price-tag">$2,000 <small>one-time</small></div>
                     <p>A custom-branded skin for warehouses that want intake to match their own brand. Not required to use Scapegoat.</p>
-                    <iframe
-                        id="JotFormIFrame-261376002468052"
-                        title="Custom Formfill request form"
-                        allowtransparency="true"
-                        allow="geolocation; microphone; camera; fullscreen; payment"
-                        src="https://form.jotform.com/261376002468052"
-                        frameborder="0"
-                        style="min-width:100%;max-width:100%;height:539px;border:none;"
-                        scrolling="no"
-                    ></iframe>
-                    <script src="https://cdn.jotfor.ms/s/umd/latest/for-form-embed-handler.js"></script>
-                    <script>window.jotformEmbedHandler("iframe[id='JotFormIFrame-261376002468052']", "https://form.jotform.com/")</script>
+                    <style>
+                        #sg-custom-checkout {display:grid;gap:12px;margin-top:20px}
+                        #sg-custom-checkout label {display:grid;gap:5px;font-weight:700}
+                        #sg-custom-checkout input {font:inherit;width:100%;min-width:0;box-sizing:border-box;padding:12px;border:1px solid #8b8478;background:#fff;color:#211f1b;border-radius:4px}
+                        #sg-custom-checkout button {font:inherit;font-weight:700;padding:12px;background:#211f1b;color:#fff;border:0;border-radius:4px;cursor:pointer}
+                        #sg-custom-checkout button:disabled {opacity:.55;cursor:wait}
+                        #sg-custom-checkout [hidden] {display:none!important}
+                        #sg-custom-checkout #sg-payment {min-width:0}
+                    </style>
+                    <form id="sg-custom-checkout">
+                        <p id="sg-mode" role="status">Checking checkout availability…</p>
+                        <label>Full name<input name="name" autocomplete="name" required maxlength="150"></label>
+                        <label>Company<input name="company" autocomplete="organization" required maxlength="150"></label>
+                        <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+                        <label>Phone<input name="phone" type="tel" autocomplete="tel" required maxlength="40"></label>
+                        <label>Website<input name="website" autocomplete="url" placeholder="https://example.com" required maxlength="250"></label>
+                        <button id="sg-continue" disabled type="submit">Continue to secure payment</button>
+                        <section id="sg-payment-section" hidden>
+                            <div id="sg-payment"></div>
+                            <p class="small">One-time payment. No Stripe account required.</p>
+                            <button id="sg-pay" type="button" disabled>Pay $2,000</button>
+                        </section>
+                        <p id="sg-status" role="status" aria-live="polite"></p>
+                    </form>
+                    <script src="https://js.stripe.com/v3/" defer></script>
+                    <script src="/custom-formfill-checkout.js?v=1" defer></script>
                 </div>
             </div>
         </section>
