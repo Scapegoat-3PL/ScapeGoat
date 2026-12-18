@@ -27,7 +27,7 @@ function stripeEnv(env,mode){
 function ready(env,mode){
   const e=stripeEnv(env,mode);
   return (mode==='test'||mode==='live')&&
-  e.STRIPE_SECRET_KEY?.startsWith(mode==='test'?'sk_test_':'sk_live_')&&e.STRIPE_PUBLISHABLE_KEY?.startsWith(mode==='test'?'pk_test_':'pk_live_')&&
+  (mode==='test'?e.STRIPE_SECRET_KEY?.startsWith('sk_test_'):/^(sk|rk)_live_/.test(e.STRIPE_SECRET_KEY||''))&&e.STRIPE_PUBLISHABLE_KEY?.startsWith(mode==='test'?'pk_test_':'pk_live_')&&
   e.STRIPE_WEBHOOK_SECRET?.startsWith('whsec_')&&env.CUSTOM_FORMFILL_STATUS_SECRET?.length>=32&&env.SUPABASE_URL&&env.SUPABASE_SERVICE_ROLE_KEY&&
   env.CUSTOM_FORMFILL_QUESTIONNAIRE_URL?.startsWith('https://')&&env.CUSTOM_FORMFILL_INTERNAL_EMAIL&&
   (mode==='live'||env.CUSTOM_FORMFILL_TEST_EMAIL);
