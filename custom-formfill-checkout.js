@@ -2,7 +2,7 @@
   'use strict';
   const api='https://dtmeaqjtreawxnlzkenq.supabase.co/functions/v1/custom-formfill-checkout';
   const expectedMode=location.pathname.includes('custom-formfill-checkout-test')?'test':'live';
-  const expectedAmount=50;
+  const expectedAmount=200000;
   const form=document.querySelector('#sg-custom-checkout'), legacy=document.querySelector('#sg-checkout-legacy');
   const next=document.querySelector('#sg-continue'),pay=document.querySelector('#sg-pay');
   const status=document.querySelector('#sg-status'),mode=document.querySelector('#sg-mode');

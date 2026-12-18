@@ -1,5 +1,5 @@
 const AMOUNT=200000, PRODUCT='custom_formfill_v1';
-const LIVE_QA_ENABLED=true, QA_AMOUNT=50, QA_PRODUCT='custom_formfill_live_qa_v1';
+const LIVE_QA_ENABLED=false, QA_AMOUNT=50, QA_PRODUCT='custom_formfill_live_qa_v1';
 const currentAmount=mode=>mode==='live'&&LIVE_QA_ENABLED?QA_AMOUNT:AMOUNT;
 const productAmount=(pi,mode)=>pi?.metadata?.product===PRODUCT?AMOUNT:mode==='live'&&pi?.metadata?.product===QA_PRODUCT?QA_AMOUNT:null;
 const ORIGINS=new Set(['https://scapegoat3plwarehouserates.com','https://www.scapegoat3plwarehouserates.com']);
