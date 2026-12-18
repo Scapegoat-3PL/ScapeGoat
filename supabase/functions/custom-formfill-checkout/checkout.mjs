@@ -1,4 +1,7 @@
 const AMOUNT=200000, PRODUCT='custom_formfill_v1';
+const LIVE_QA_ENABLED=true, QA_AMOUNT=50, QA_PRODUCT='custom_formfill_live_qa_v1';
+const currentAmount=mode=>mode==='live'&&LIVE_QA_ENABLED?QA_AMOUNT:AMOUNT;
+const productAmount=(pi,mode)=>pi?.metadata?.product===PRODUCT?AMOUNT:mode==='live'&&pi?.metadata?.product===QA_PRODUCT?QA_AMOUNT:null;
 const ORIGINS=new Set(['https://scapegoat3plwarehouserates.com','https://www.scapegoat3plwarehouserates.com']);
 const encoder=new TextEncoder();
 export const equal=(a,b)=>{if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
@@ -38,7 +41,8 @@ export function configured(env){
   return (mode==='test'||(mode==='live'&&env.CUSTOM_FORMFILL_LIVE_ENABLED==='true'))&&ready(env,mode);
 }
 export function verified(intent,mode){
-  return intent?.object==='payment_intent'&&intent.status==='succeeded'&&intent.amount===AMOUNT&&intent.amount_received===AMOUNT&&intent.currency==='usd'&&intent.livemode===(mode==='live')&&intent.metadata?.product===PRODUCT;
+  const amount=productAmount(intent,mode);
+  return amount!==null&&intent?.object==='payment_intent'&&intent.status==='succeeded'&&intent.amount===amount&&intent.amount_received===amount&&intent.currency==='usd'&&intent.livemode===(mode==='live');
 }
 function response(body,status=200,origin){return new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin',...(ORIGINS.has(origin)?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type'}:{})}});}
 async function stripe(env,path,params,key,fetcher){
@@ -56,7 +60,7 @@ export async function handle(req,env,fetcher=fetch){
   if(path!=='webhook'&&!ORIGINS.has(origin))return reply({error:'Forbidden'},403);
   if(path!=='webhook'&&path!=='status'&&!configured(env))return reply(path==='config'?{enabled:false}:{error:'Checkout is unavailable.'},path==='config'?200:503);
   const mode=env.CUSTOM_FORMFILL_MODE;
-  if(path==='config'&&req.method==='GET')return reply({enabled:true,mode,publishableKey:stripeEnv(env,mode).STRIPE_PUBLISHABLE_KEY});
+  if(path==='config'&&req.method==='GET')return reply({enabled:true,mode,publishableKey:stripeEnv(env,mode).STRIPE_PUBLISHABLE_KEY,amountCents:currentAmount(mode)});
   if(req.method!=='POST')return reply({error:'Not found'},404);
   try{
     const raw=await req.text();if(raw.length>65536)return reply({error:'Request too large'},413);
@@ -68,11 +72,12 @@ export async function handle(req,env,fetcher=fetch){
       if(event.type!=='payment_intent.succeeded')return reply({received:true});
       if(!ready(env,eventMode))return reply({error:'Webhook mode unavailable'},503);
       const id=event.data?.object?.id;if(!/^pi_[A-Za-z0-9]+$/.test(id||''))return reply({error:'Invalid intent'},400);
-      if(event.data.object.metadata?.product!==PRODUCT)return reply({received:true});
+      if(productAmount(event.data.object,eventMode)===null)return reply({received:true});
       const pi=await stripe(eventEnv,'payment_intents/'+id,null,null,fetcher);
       if(!verified(pi,eventMode))return reply({error:'Unexpected payment attributes'},400);
       const c=customer(pi.metadata);
-      await db(env,'rpc/sg_record_custom_formfill_purchase',{p_intent:id,p_event:event.id,p_mode:eventMode,p_customer:c,p_questionnaire:env.CUSTOM_FORMFILL_QUESTIONNAIRE_URL,p_internal:env.CUSTOM_FORMFILL_INTERNAL_EMAIL,p_test:env.CUSTOM_FORMFILL_TEST_EMAIL||null},fetcher);
+      const isQA=pi.metadata.product===QA_PRODUCT;
+      await db(env,isQA?'rpc/sg_record_custom_formfill_purchase_at_amount':'rpc/sg_record_custom_formfill_purchase',{p_intent:id,p_event:event.id,p_mode:eventMode,p_customer:c,p_questionnaire:env.CUSTOM_FORMFILL_QUESTIONNAIRE_URL,p_internal:env.CUSTOM_FORMFILL_INTERNAL_EMAIL,p_test:env.CUSTOM_FORMFILL_TEST_EMAIL||null,...(isQA?{p_amount:QA_AMOUNT}:{})},fetcher);
       return reply({received:true});
     }
     const data=JSON.parse(raw);
@@ -80,9 +85,16 @@ export async function handle(req,env,fetcher=fetch){
       if(data.mode!==mode)return reply({error:'Checkout mode changed. Reload before continuing.'},409);
       let c;try{c=customer(data);}catch(e){return reply({error:e.message},400);}
       if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.attempt||''))return reply({error:'Invalid checkout attempt'},400);
-      const params={amount:String(AMOUNT),currency:'usd','payment_method_types[0]':'card',description:'Scapegoat Custom Formfill — one-time','metadata[product]':PRODUCT};
+      const amount=currentAmount(mode),isQA=mode==='live'&&LIVE_QA_ENABLED;
+      if((isQA||data.amountCents!==undefined)&&data.amountCents!==amount)return reply({error:'Checkout price changed. Please refresh before continuing.'},409);
+      if(isQA){
+        const completed=await db(env,'custom_formfill_purchases?mode=eq.live&amount_cents=eq.50&select=stripe_payment_intent&limit=1',null,fetcher);
+        if(completed.length)return reply({error:'The temporary live payment test is complete. Please check back shortly.'},409);
+      }
+      const product=isQA?QA_PRODUCT:PRODUCT;
+      const params={amount:String(amount),currency:'usd','payment_method_types[0]':'card',description:isQA?'Scapegoat Custom Formfill — live QA payment':'Scapegoat Custom Formfill — one-time','metadata[product]':product};
       for(const [k,v] of Object.entries(c))params['metadata['+k+']']=v;
-      const pi=await stripe(stripeEnv(env,mode),'payment_intents',params,PRODUCT+'-'+data.attempt,fetcher);
+      const pi=await stripe(stripeEnv(env,mode),'payment_intents',params,product+'-'+data.attempt,fetcher);
       return reply({id:pi.id,clientSecret:pi.client_secret,token:await hmac(env.CUSTOM_FORMFILL_STATUS_SECRET,pi.id)});
     }
     if(path==='status'){
@@ -91,7 +103,7 @@ export async function handle(req,env,fetcher=fetch){
       const rows=await db(env,'custom_formfill_purchases?stripe_payment_intent=eq.'+encodeURIComponent(data.id)+'&mode=eq.'+statusMode+'&select=stripe_payment_intent',null,fetcher);
       if(rows.length===1)return reply({verified:true,stripeStatus:'succeeded'});
       const pi=await stripe(stripeEnv(env,statusMode),'payment_intents/'+data.id,null,null,fetcher);
-      if(pi?.object!=='payment_intent'||pi.amount!==AMOUNT||pi.currency!=='usd'||pi.livemode!==(statusMode==='live')||pi.metadata?.product!==PRODUCT)return reply({error:'Invalid payment reference'},400);
+      if(pi?.object!=='payment_intent'||productAmount(pi,statusMode)===null||pi.amount!==productAmount(pi,statusMode)||pi.currency!=='usd'||pi.livemode!==(statusMode==='live'))return reply({error:'Invalid payment reference'},400);
       return reply({verified:false,stripeStatus:pi.status});
     }
     return reply({error:'Not found'},404);

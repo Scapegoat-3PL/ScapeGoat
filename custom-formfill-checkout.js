@@ -2,6 +2,7 @@
   'use strict';
   const api='https://dtmeaqjtreawxnlzkenq.supabase.co/functions/v1/custom-formfill-checkout';
   const expectedMode=location.pathname.includes('custom-formfill-checkout-test')?'test':'live';
+  const expectedAmount=50;
   const form=document.querySelector('#sg-custom-checkout'), legacy=document.querySelector('#sg-checkout-legacy');
   const next=document.querySelector('#sg-continue'),pay=document.querySelector('#sg-pay');
   const status=document.querySelector('#sg-status'),mode=document.querySelector('#sg-mode');
@@ -52,7 +53,7 @@
         if(result!=='retry')return;
       }
       const cfg=await request('/config');
-      if(!cfg.enabled||cfg.mode!==expectedMode||!window.Stripe)throw Error('Checkout is temporarily unavailable.');
+      if(!cfg.enabled||cfg.mode!==expectedMode||cfg.amountCents!==expectedAmount||!window.Stripe)throw Error('Checkout is temporarily unavailable.');
       stripe=Stripe(cfg.publishableKey);
       if(legacy)legacy.hidden=true;form.hidden=false;
       mode.textContent=expectedMode==='test'?'TEST MODE — no real payment will be collected.':'Secure card checkout';
@@ -74,7 +75,7 @@
     try{
       const customer=Object.fromEntries(new FormData(form)), fingerprint=JSON.stringify(customer);
       if(!attempt||attempt.fingerprint!==fingerprint)attempt={key:crypto.randomUUID(),fingerprint};
-      const result=await request('/intent',{...customer,attempt:attempt.key,mode:expectedMode});
+      const result=await request('/intent',{...customer,attempt:attempt.key,mode:expectedMode,amountCents:expectedAmount});
       intent=result.id;token=result.token;
       elements=stripe.elements({clientSecret:result.clientSecret,appearance:{theme:'stripe'}});
       section.hidden=false;
