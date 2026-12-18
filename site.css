@@ -252,6 +252,10 @@ details.faq-item > div { padding-top: 10px; }
 /* ---------- Price block ---------- */
 .price-tag { font-family: var(--font-head); font-weight: 900; font-size: 56px; line-height: 1; margin: 6px 0 12px; }
 .price-tag small { font-size: 18px; color: var(--muted); letter-spacing: 0.5px; }
+.section.pricing-top { padding-top: 24px; padding-bottom: 8px; }
+.pricing-offer { max-width: 640px; }
+.pricing-offer .price-tag { margin-top: 0; }
+.pricing-note { max-width: 640px; margin: 22px 0 0; font-size: 14px; color: var(--muted); }
 
 /* ---------- Footer ---------- */
 .site-footer { margin-top: 48px; background: var(--white); border-top: 4px solid var(--ink); }
