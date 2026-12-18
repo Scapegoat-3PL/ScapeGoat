@@ -18,11 +18,12 @@ export function customer(data){
   out.website=url.href;if(out.website.length>250)throw Error('Website is too long.');return out;
 }
 function stripeEnv(env,mode){
-  if(mode!=='live')return env;
+  const clean=value=>typeof value==='string'?value.trim():value;
+  const live=mode==='live';
   return {...env,
-    STRIPE_SECRET_KEY:env.CUSTOM_FORMFILL_STRIPE_LIVE_SECRET_KEY,
-    STRIPE_PUBLISHABLE_KEY:env.CUSTOM_FORMFILL_STRIPE_LIVE_PUBLISHABLE_KEY,
-    STRIPE_WEBHOOK_SECRET:env.CUSTOM_FORMFILL_STRIPE_LIVE_WEBHOOK_SECRET};
+    STRIPE_SECRET_KEY:clean(live?env.CUSTOM_FORMFILL_STRIPE_LIVE_SECRET_KEY:env.STRIPE_SECRET_KEY),
+    STRIPE_PUBLISHABLE_KEY:clean(live?env.CUSTOM_FORMFILL_STRIPE_LIVE_PUBLISHABLE_KEY:env.STRIPE_PUBLISHABLE_KEY),
+    STRIPE_WEBHOOK_SECRET:clean(live?env.CUSTOM_FORMFILL_STRIPE_LIVE_WEBHOOK_SECRET:env.STRIPE_WEBHOOK_SECRET)};
 }
 function ready(env,mode){
   const e=stripeEnv(env,mode);
