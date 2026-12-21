@@ -1,0 +1,19 @@
+# Public .html URLs -> extensionless canonicals
+/pricing.html /pricing 301
+/faq.html /faq 301
+/video.html /video 301
+/3pl-quoting-software.html /3pl-quoting-software 301
+/extensiv-3pl-quoting.html /extensiv-3pl-quoting 301
+/3pl-warehouse-crm.html /3pl-warehouse-crm 301
+/privacy-policy.html /privacy-policy 301
+/terms-of-service.html /terms-of-service 301
+
+# contact.html was renamed to pricing.html
+/contact.html /pricing 301
+/contact /pricing 301
+/contact/ /pricing 301
+
+# removed checkout preview declared canonical /pricing
+/custom-formfill-checkout-test.html /pricing 301
+/custom-formfill-checkout-test /pricing 301
+/custom-formfill-checkout-test/ /pricing 301
