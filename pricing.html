@@ -174,7 +174,37 @@
                     <h1 id="custom-skin-title">Custom Skin</h1>
                     <p class="price-tag">$2,000 <small>one-time</small></p>
                     <p>A skin for the form and your logo on the rate card.</p>
-                    <a class="btn btn--primary btn--lg" href="mailto:rates@hawkishllc.com?subject=Custom%20Skin">Get Custom Skin</a>
+                    <style>
+                        #sg-custom-checkout {display:grid;gap:10px;margin-top:14px}
+                        #sg-custom-checkout p {margin:0}
+                        #sg-custom-checkout label {display:grid;gap:5px;font-family:var(--font-head);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:0.8px}
+                        #sg-custom-checkout input {font:inherit;font-size:16px;width:100%;min-width:0;box-sizing:border-box;padding:10px 12px;border:2px solid var(--ink);background:var(--white);color:var(--ink);border-radius:0}
+                        #sg-custom-checkout button {font-family:var(--font-head);font-weight:900;font-size:16px;letter-spacing:1px;text-transform:uppercase;line-height:1.15;padding:14px 24px;background:var(--orange);color:var(--ink);border:2px solid var(--ink);border-radius:0;box-shadow:var(--shadow-sm);cursor:pointer}
+                        #sg-custom-checkout button:disabled {opacity:.55;cursor:wait;box-shadow:none}
+                        #sg-custom-checkout [hidden] {display:none!important}
+                        #sg-custom-checkout #sg-payment {min-width:0}
+                        #sg-custom-checkout #sg-mode,#sg-custom-checkout #sg-status {font-size:14px;color:var(--muted)}
+                        @media (max-width:768px) {
+                            #sg-custom-checkout button {width:100%}
+                        }
+                    </style>
+                    <form id="sg-custom-checkout">
+                        <p id="sg-mode" role="status">Checking checkout availability…</p>
+                        <label>Full name<input name="name" autocomplete="name" required maxlength="150"></label>
+                        <label>Company<input name="company" autocomplete="organization" required maxlength="150"></label>
+                        <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+                        <label>Phone<input name="phone" type="tel" autocomplete="tel" required maxlength="40"></label>
+                        <label>Website<input name="website" autocomplete="url" placeholder="https://example.com" required maxlength="250"></label>
+                        <button id="sg-continue" disabled type="submit">Continue to secure payment</button>
+                        <section id="sg-payment-section" hidden>
+                            <div id="sg-payment"></div>
+                            <p class="small">One-time payment. No Stripe account required.</p>
+                            <button id="sg-pay" type="button" disabled>Pay $2,000</button>
+                        </section>
+                        <p id="sg-status" role="status" aria-live="polite"></p>
+                    </form>
+                    <script src="https://js.stripe.com/v3/" defer></script>
+                    <script src="/custom-formfill-checkout.js?release=restore-2000-v1" defer></script>
                 </div>
                 <p class="pricing-note">Everything else in Scapegoat is free to use.</p>
             </div>
