@@ -255,7 +255,12 @@ details.faq-item > div { padding-top: 10px; }
 .section.pricing-top { padding-top: 24px; padding-bottom: 8px; }
 .pricing-offer { max-width: 640px; }
 .pricing-offer .price-tag { margin-top: 0; }
-.pricing-note { max-width: 640px; margin: 22px 0 0; font-size: 14px; color: var(--muted); }
+.pricing-scope { max-width: 640px; margin: 28px 0 0; padding-top: 18px; border-top: 2px solid var(--ink); }
+.pricing-scope h2 { font-size: 22px; margin: 0 0 12px; }
+.pricing-scope .check-list { margin: 0; }
+.pricing-scope .check-list li { margin-bottom: 8px; }
+.pricing-scope .check-list li:last-child { margin-bottom: 0; }
+.pricing-note { max-width: 640px; margin: 16px 0 0; font-size: 14px; color: var(--muted); }
 
 /* ---------- Footer ---------- */
 .site-footer { margin-top: 48px; background: var(--white); border-top: 4px solid var(--ink); }
