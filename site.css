@@ -261,6 +261,11 @@ details.faq-item > div { padding-top: 10px; }
 .pricing-scope .check-list li { margin-bottom: 8px; }
 .pricing-scope .check-list li:last-child { margin-bottom: 0; }
 .pricing-note { max-width: 640px; margin: 16px 0 0; font-size: 14px; color: var(--muted); }
+@media (min-width: 1024px) {
+  .pricing-top .pricing-offer,
+  .pricing-top .pricing-scope,
+  .pricing-top .pricing-note { margin-inline: auto; }
+}
 
 /* ---------- Footer ---------- */
 .site-footer { margin-top: 48px; background: var(--white); border-top: 4px solid var(--ink); }
