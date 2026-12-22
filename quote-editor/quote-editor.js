@@ -11,7 +11,25 @@ const apiOrigin=location.origin; // Cloudflare Worker routes /api/* on this same
 let quote=null,rev=null,changes=[],busy=false,mode="locked",quoteId="",token="",savedFinalHtml=null,deliveryEnabled=false,verifiedRecipients=null,deliveryReasons=null;
 const stamp=when=>when?new Intl.DateTimeFormat("en-US",{year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/Los_Angeles",timeZoneName:"short"}).format(new Date(when)):"Not recorded";
 function notice(t,good=false){$("notice").textContent=t;$("notice").className="notice"+(good?" good":"")}
-function staged(op,next,msg){quote=next;changes.push(op);notice("");render()}
+// Save each committed field adjustment immediately through the existing version-checked API.
+// A failed save remains staged and must never be reported as saved.
+async function savePendingEdits(){
+ if(mode!=="live"||busy||!changes.length)return;
+ busy=true;render();notice("Saving rate card changes...");
+ try{
+  const saved=await api("/api/quotes/"+encodeURIComponent(quoteId),"PATCH",{expected_revision:rev,operations:changes.slice()});
+  quote=saved.draft;rev=saved.revision;changes=[];
+  notice("Changes saved — revision "+rev+".",true);
+ }catch(e){
+  notice("Changes not saved: "+e.message+". Retry or reload to review the latest revision.");
+  const retry=el("button","alt","Retry save");retry.type="button";retry.addEventListener("click",savePendingEdits);$("notice").append(" ",retry);
+ }finally{busy=false;render()}
+}
+function staged(op,next,msg){
+ quote=next;changes.push(op);
+ if(mode==="live"){void savePendingEdits()}else{notice("");render()}
+}
+window.addEventListener("beforeunload",e=>{if(mode==="live"&&changes.length){e.preventDefault();e.returnValue=""}});
 function lineView(r){
  const wrapper=el("div","line");const desc=el("div","desc");
  desc.append(el("strong","",r.display_label||r.field_name.replaceAll("_"," ")));
