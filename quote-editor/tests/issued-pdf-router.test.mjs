@@ -11,7 +11,7 @@ test("PDF request forwards only verified quote reference, revision and bearer; n
  const old=globalThis.fetch;
  try{
   globalThis.fetch=async(url,opts)=>{
-   assert.equal(url,"https://n8n.hawkishllc.com/webhook/sg-rate-card-download-pdf-v1");
+   assert.equal(url,"https://app.scapegoat3plwarehouserates.com/quote/pdf-download");
    assert.equal(opts.redirect,"manual");assert.equal(opts.headers.authorization,token);
    assert.deepEqual(JSON.parse(opts.body),{quote_id:id,revision:2});
    return new Response("%PDF-1.7\n"+"x".repeat(110),{headers:{"content-type":"application/pdf","content-disposition":'attachment; filename="Scapegoat-Finalized-Rate-Card-HWK-261216-7124-Rev2.pdf"',"set-cookie":"no"}});

@@ -4,7 +4,7 @@
  * stored here. Keep the PDF upstream fixed, never user-selectable.
  */
 const edgeOrigin = "https://dtmeaqjtreawxnlzkenq.supabase.co/functions/v1/scapegoat-quote-editor";
-const pdfOrigin = "https://n8n.hawkishllc.com/webhook/sg-rate-card-download-pdf-v1";
+const pdfOrigin = "https://app.scapegoat3plwarehouserates.com/quote/pdf-download";
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
 const pdfPath = new RegExp("^/api/quotes/(" + uuid + ")/pdf$", "i");
 const privateHeaders = {"cache-control":"private, no-store","x-content-type-options":"nosniff"};
