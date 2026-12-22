@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Warehouse self-onboarding review | Scapegoat</title>
+<link rel="stylesheet" href="/site.css?v=19">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700;800;900&family=Space+Grotesk:wght@400;500;700&display=swap">
+<style>
+.review {max-width:900px;margin:0 auto;padding:32px 18px 60px;}
+.review-note {border:1px solid #a6a197;background:#f1ede4;color:#242424;padding:12px 16px;margin:0 0 20px;font-size:14px;line-height:1.5}
+.review-nav {display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.review-nav button {font:inherit;padding:10px 14px;border:1px solid #282828;border-radius:4px;background:white;color:#222;cursor:pointer}
+.review-nav button[aria-current="step"] {background:#262626;color:white}
+.review-frame {display:block;width:100%;background:#fff;border:0;border-radius:6px;pointer-events:none;}
+.review-preview-actions {display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:16px auto}
+.review-confirm {padding:48px 22px;text-align:center;background:#ebe5d9;border-radius:6px;color:#1a202c;font-family:Arial,sans-serif;}
+.review-confirm img {width:120px;height:auto;margin:0 auto 18px;display:block;}
+.review-confirm h1 {font:700 30px/1.25 Arial,sans-serif;margin:0 0 14px;}
+.review-confirm p {font:400 17px/1.6 Arial,sans-serif;max-width:560px;margin:0 auto 28px;}
+.review-confirm-actions {max-width:360px;margin:auto;display:grid;gap:12px}
+.review-confirm-actions button {font:700 16px/1.25 Arial,sans-serif;min-height:50px;padding:14px 20px;border:2px solid #ff4b01;border-radius:4px;color:white;background:#ff4b01;cursor:pointer}
+.review-confirm-actions button:last-child {background:white;border-color:#1a202c;color:#1a202c}
+.review h2 {font-size:24px;margin:0 0 12px}
+[hidden]{display:none!important;}
+</style>
+</head>
+<body>
+<header class="site-header"><div class="site-header__inner"><a class="brand" href="/" aria-label="Scapegoat home"><img src="/logo-284.png" class="brand__logo" alt="" width="42" height="42"><img src="/wordmark-520.png" class="brand__wordmark" alt="" width="173" height="56"><span class="brand__name">Scapegoat<span class="brand__dot">.</span></span></a><a class="btn btn--outline btn--sm" href="/">Back to website</a></div></header>
+<main class="review" id="main">
+<p class="review-note"><strong>Review only.</strong> The actual Jotforms are shown below without submission enabled. Preview the confirmation and Form 2 using the controls outside the forms. No warehouse data, call request, or contract is submitted here.</p>
+<nav class="review-nav" aria-label="Preview steps"><button type="button" data-step="1" aria-current="step">Form 1</button><button type="button" data-step="2">Confirmation</button><button type="button" data-step="3">Form 2</button></nav>
+<section id="step1" aria-label="Form 1">
+<iframe class="review-frame" title="Warehouse registration Form 1 — read-only preview" sandbox="allow-scripts allow-same-origin" tabindex="-1" height="785" src="https://form.jotform.com/263555968401061?nojump&amp;q13_checkbox11=Please%20send%20me%20opportunities%20from%20the%20Hawkish%20team."></iframe>
+<div class="review-preview-actions"><button class="btn btn--primary" type="button" data-step="2">Preview Get Started confirmation</button></div>
+</section>
+<section id="step2" hidden aria-label="Confirmation">
+<div class="review-confirm"><img src="/logo.png" alt="Scapegoat"><h1>Registration received!</h1><p>Complete your warehouse profile now or connect with the Hawkish team for assistance.</p><div class="review-confirm-actions"><button type="button" data-step="3">Fill It Out Now</button><button type="button" data-step="4">Book a Call</button></div></div>
+</section>
+<section id="step3" hidden aria-label="Form 2">
+<p class="review-note">Sample prefilled details: Example Warehouse LLC · warehouse@example.com. RPP and opportunity preferences will be retained in the registration when the backend is connected.</p>
+<iframe class="review-frame" id="form2" title="Warehouse profile Form 2 — read-only preview" sandbox="allow-scripts allow-same-origin" tabindex="-1" height="4600" data-src="https://form.jotform.com/263556057505056?nojump&amp;q3_textbox1=Example%20Warehouse%20LLC&amp;q9_email7=warehouse%40example.com"></iframe>
+<div class="review-preview-actions"><button class="btn btn--outline" type="button" data-step="2">Back to confirmation</button></div>
+</section>
+<section id="step4" hidden aria-label="Book a call preview"><div class="review-confirm"><img src="/logo.png" alt="Scapegoat"><h1>Book a Call</h1><p>On release, your registration remains on file while the Hawkish team follows up to schedule a call. You can complete your profile later.</p><p><strong>Preview only:</strong> no meeting has been booked and no message has been sent.</p><div class="review-confirm-actions"><button type="button" data-step="3">Fill It Out Now</button><button type="button" data-step="2">Back</button></div></div></section>
+</main>
+<script>
+const steps=[1,2,3,4];
+function show(n){
+ for(const i of steps)document.getElementById('step'+i).hidden=i!==n;
+ document.querySelectorAll('.review-nav button').forEach(b=>{if(Number(b.dataset.step)===n)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
+ if(n===3){const f=document.getElementById('form2');if(!f.hasAttribute('src'))f.src=f.dataset.src;}
+ window.scrollTo({top:0,behavior:'auto'});
+}
+document.querySelectorAll('button[data-step]').forEach(b=>b.addEventListener('click',()=>show(Number(b.dataset.step))));
+</script>
+</body>
+</html>
