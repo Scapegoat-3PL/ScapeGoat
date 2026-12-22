@@ -2,7 +2,7 @@ import {SECTIONS,newDraft,changeRate,resetRate,addLine,removeLine,targetRpp,prev
 import {renderExistingN5Proposal} from "./n5-proposal-renderer.mjs";
 import {renderQuoteDocument,addCustomerQuoteDates} from "./quote-release.mjs";
 import {repriceQuote} from "./n3-reprice.mjs";
-import {createRateCardPdf,pdfFilename,acceptanceUrl} from "./pdf-rate-card.mjs";
+import {pdfFilename} from "./pdf-rate-card.mjs";
 const $=id=>document.getElementById(id),sectionLabels={section_2_inbound_rows:"Inbound",section_3_storage_rows:"Storage",section_4_outbound_rows:"Outbound",section_5_misc_rows:"Miscellaneous / VAS"};
 const fmt=v=>v===null||v===undefined?"Not projected":new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(v);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n};
@@ -157,51 +157,51 @@ $("preview").addEventListener("click",openRateCardPreview);
 $("closePreview").addEventListener("click",()=>$("previewDialog").close());
 
 
-function finalizedPresentationHtml(){
- const n5=savedFinalHtml||renderQuoteDocument(quote,rev,{
-   issuedAt:quote.finalized_at||new Date().toISOString(),disableActions:mode!=="live"
+function demoPresentationHtml(){
+ const n5=renderQuoteDocument(quote,rev,{
+   issuedAt:quote.finalized_at,disableActions:true
  }).html_body;
  const doc=new DOMParser().parseFromString(n5,"text/html");
- doc.querySelectorAll("script,form").forEach(n=>n.remove());
- const allowed=mode==="live"&&quote.status==="finalized"?acceptanceUrl(quote.hwk_id):null;
- let actionExists=false;
- doc.querySelectorAll("a").forEach(node=>{
-  if(allowed&&node.getAttribute("href")===allowed){
-   node.setAttribute("target","_blank");node.setAttribute("rel","noopener noreferrer");
-   actionExists=true;
-  }else{node.removeAttribute("href");node.style.pointerEvents="none"}
- });
- // Finalized quotes issued under the older HTML-only release lost the CTA
- // because their anchors were transformed into spans; restore ONLY the
- // known Hawkish acceptance link, never arbitrary links.
- if(allowed&&!actionExists){
-  const span=[...doc.querySelectorAll("span")].find(n=>n.textContent?.trim()==="Let's Move Forward");
-  if(span){
-   const a=doc.createElement("a");
-   for(const attr of [...span.attributes])a.setAttribute(attr.name,attr.value);
-   a.textContent="Let's Move Forward";a.setAttribute("href",allowed);
-   a.setAttribute("target","_blank");a.setAttribute("rel","noopener noreferrer");
-   span.replaceWith(a);
-  }
- }
+ doc.querySelectorAll("script,form,iframe").forEach(n=>n.remove());
+ doc.querySelectorAll("a").forEach(node=>{node.removeAttribute("href");node.style.pointerEvents="none"});
  doc.querySelectorAll("*").forEach(node=>{
   for(const attr of [...node.attributes])if(/^on/i.test(attr.name))node.removeAttribute(attr.name);
  });
+ const style=doc.createElement("style");
+ style.textContent="@media print{html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid;page-break-inside:avoid}body>center>table>tbody>tr,body>center>table>tr{break-inside:auto;page-break-inside:auto}h1,h2,h3{break-after:avoid;page-break-after:avoid}}";
+ doc.head.append(style);
  return "<!doctype html>\n"+doc.documentElement.outerHTML;
 }
-function exportPresentation(download=true){
- if(download){
-  try{
-   const doc=createRateCardPdf(quote,rev,{enableAcceptance:mode==="live"});
-   doc.save(pdfFilename(quote,rev));
-   notice("Finalized PDF downloaded. Open it to view the customer-ready rate card.",true);
-  }catch(e){notice("PDF download failed: "+e.message)}
+async function exportPresentation(){
+ if(mode==="demo"){
+  // Synthetic demos use the identical N5 document, with no live CTA or email.
+  const frame=document.createElement("iframe");
+  frame.title="Print synthetic rate card";frame.style.cssText="position:fixed;left:-10000px;top:0;width:816px;height:1056px;border:0";
+  frame.onload=()=>{
+   try{frame.contentWindow.addEventListener("afterprint",()=>frame.remove(),{once:true});frame.contentWindow.focus();frame.contentWindow.print()}
+   catch(e){notice("Unable to print sample rate card: "+e.message);frame.remove()}
+  };
+  frame.srcdoc=demoPresentationHtml();document.body.append(frame);
+  notice("Choose Save as PDF in the print dialog to save the sample rate card.",true);
   return;
  }
- const blob=new Blob([finalizedPresentationHtml()],{type:"text/html;charset=utf-8"});
+ if(mode!=="live"||quote?.status!=="finalized")throw Error("Finalize an authorized rate card first.");
+ notice("Generating the issued rate card PDF…");
+ const response=await fetch(apiOrigin+"/api/quotes/"+encodeURIComponent(quoteId)+"/pdf",{
+  method:"POST",cache:"no-store",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+  body:JSON.stringify({revision:rev})
+ });
+ if(!response.ok){
+  const data=await response.json().catch(()=>({}));
+  throw Error(data.error||"PDF service unavailable (HTTP "+response.status+")");
+ }
+ if(!/^application\/pdf(?:\s*;|$)/i.test(response.headers.get("content-type")||""))throw Error("The PDF service returned an invalid file.");
+ const blob=await response.blob();
+ if(blob.size<100||await blob.slice(0,5).text()!=="%PDF-")throw Error("The PDF service returned an invalid file.");
  const href=URL.createObjectURL(blob);
- const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener noreferrer";a.click();
- setTimeout(()=>URL.revokeObjectURL(href),30000);
+ const link=document.createElement("a");link.href=href;link.download=pdfFilename(quote,rev);
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(href),30000);
+ notice("Finalized rate card PDF downloaded.",true);
 }
 const emailIsValid=value=>/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(String(value||"").trim())&&String(value||"").trim().length<=254;
 function deliveryProblem(method){
@@ -278,7 +278,7 @@ $("confirmFinalize").addEventListener("click",async()=>{
  if(mode==="demo"){
   if(method!=="presentation")return;
   quote.status="finalized";quote.finalized_at=new Date().toISOString();
-  render();exportPresentation(true);return;
+  render();try{await exportPresentation()}catch(e){notice("PDF export failed: "+e.message)}return;
  }
  if(mode!=="live")return;
  busy=true;if(method!=="presentation")sendingMethod=method;render();
@@ -292,7 +292,7 @@ $("confirmFinalize").addEventListener("click",async()=>{
    quote=result.draft;rev=result.revision;savedFinalHtml=result.final_html||null;
    verifiedRecipients=result.delivery_recipients||null;deliveryEnabled=result.delivery_enabled===true;
   }
-  if(method==="presentation"){exportPresentation(true)}
+  if(method==="presentation"){await exportPresentation()}
   else{
    // Check the existing receipt first to prevent duplicate requests and recover after reload.
    let existing=await readDeliveryReceipt(method);

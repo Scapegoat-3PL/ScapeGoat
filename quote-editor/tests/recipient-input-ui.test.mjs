@@ -24,7 +24,7 @@ test("branded panel shadows, orange add button and restored safe bottom preview"
  assert.match(html,/<button id="add" class="orange">/);
  assert.match(html,/<button id="preview"[^>]*>Preview<\/button><button id="confirmFinalize"/);
  assert.match(html,/<iframe id="previewFrame"[^>]*sandbox=""/);
- const handler=browser.slice(browser.indexOf("function openRateCardPreview()"),browser.indexOf("function finalizedPresentationHtml()"));
+ const handler=browser.slice(browser.indexOf("function openRateCardPreview()"),browser.indexOf("function demoPresentationHtml()"));
  assert.ok(handler.includes("renderQuoteDocument(quote,rev)"));
  assert.ok(handler.includes('node.removeAttribute("href")'));
  assert.ok(handler.includes('$("previewDialog").showModal()'));
@@ -33,3 +33,14 @@ test("branded panel shadows, orange add button and restored safe bottom preview"
 });
 
 test("finalized cards display an explicit edit action; draft controls are unlocked",()=>{assert.match(html,/id="finalizedBanner"[^>]*hidden/);assert.match(html,/id="revise"[^>]*>Edit Rate Card/);assert.ok(browser.includes('quote.status==="draft"'));assert.ok(browser.includes('"/revise","POST",{expected_revision:rev}'));assert.ok(browser.includes('$("target").disabled=!editable'));assert.ok(browser.includes('input.disabled=busy||quote.status!=="draft"'));});
+
+test("live PDF download uses the secure issued-revision endpoint, never the old local renderer",()=>{
+ const handler=browser.slice(browser.indexOf("async function exportPresentation()"),browser.indexOf("const emailIsValid="));
+ assert.match(handler,/\/api\/quotes\/.*\/pdf/);
+ assert.match(handler,/Authorization":"Bearer "\+token/);
+ assert.match(handler,/JSON\.stringify\(\{revision:rev\}\)/);
+ assert.match(handler,/%PDF-/);
+ assert.doesNotMatch(browser,/createRateCardPdf|acceptanceUrl/);
+ assert.doesNotMatch(html,/jspdf\.umd/);
+ assert.match(browser,/if\(method==="presentation"\)\{await exportPresentation\(\)\}/);
+});
