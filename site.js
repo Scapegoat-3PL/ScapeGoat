@@ -106,367 +106,418 @@
 })();
 
 
-/* Homepage scroll story: pinned stage swaps beats on scroll progress; pills jump between beats.
+/* Homepage 3-step story: tabs swap Submission, Brief, and Rate Card.
    Only runs where .sg-story exists (index.html). Without JS the beats stack in normal flow. */
 (function () {
   var story = document.querySelector('.sg-story');
-  if (!story || !('IntersectionObserver' in window)) return;
-  var track = story.querySelector('.sg-story__track');
-  var stage = story.querySelector('.sg-story__stage');
-  var beats = story.querySelectorAll('.sg-beat');
+  if (!story) return;
+
   var pills = story.querySelectorAll('.sg-pill');
   var captions = story.querySelectorAll('.sg-caption');
+  var beats = story.querySelectorAll('.sg-beat');
   var screen = story.querySelector('.sg-screen');
-  var count = beats.length;
-  var current = -1;
-  var ticking = false;
-  var inView = false;
+  var marks = story.querySelector('.sg-marks');
+  var leadCallout = story.querySelector('.sg-callout--lead');
+  var leadArrow = story.querySelector('.sg-arrow--lead');
+  var revCallout = story.querySelector('.sg-callout--rev');
+  var revArrow = story.querySelector('.sg-arrow--rev');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-
-  // ---- Desktop layout (>= 861px wide and >= 600px tall; the same query the stylesheet uses) ----
-  // Cards are scaled to the window with CSS zoom: steps 1 and 2 fit the pinned stage; step 3 is a long
-  // single-column rate sheet that is scaled by width only and scrolls with the page inside the stage.
-  var deskMQ = window.matchMedia('(min-width: 861px) and (min-height: 600px)');
-  var wideMQ = window.matchMedia('(min-width: 1200px) and (min-height: 600px)');
-  var colsMQ = window.matchMedia('(min-width: 1024px) and (min-height: 600px)');
-  var bigMQ = window.matchMedia('(min-width: 1600px) and (min-height: 700px)'); // large screens: step 1 inbox also fits the stage height
-  var deskOn = false;
-  var extra = 0;          // extra track height (px) used to scroll cards that are taller than the stage
-  var over = [0, 0, 0];   // per step: how far (px) the card runs past the stage; it scrolls with the page
-  var kz = [1, 1, 1];     // per step: zoom applied to the card
-  var lastOff = [-1, -1, -1];
-
-  function clamp(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
-
-  function clearDesk() {
-    deskOn = false; extra = 0; over = [0, 0, 0]; lastOff = [-1, -1, -1];
-    story.classList.remove('is-long', 'is-fade');
-    var railEl = story.querySelector('.sg-story__rail'); if (railEl) railEl.style.height = '';
-    beats.forEach(function (b) { b.classList.remove('is-over'); });
-    ['--sg-row', '--sg-kr', '--sg-kp', '--sg-extra', '--sg-ft', '--sg-fb'].forEach(function (n) { story.style.removeProperty(n); });
-    story.querySelectorAll('.sg-fit').forEach(function (el) { el.style.zoom = ''; el.style.width = ''; el.style.transform = ''; el.style.marginBottom = ''; });
-    stage.style.paddingTop = ''; stage.style.paddingBottom = '';
-  }
-
-    // Two-column desktop (>= 1024px wide): every card has the same visual width, set by the right column.
-  function fitDeskCols() {
-    deskOn = true;
-    var fits = story.querySelectorAll('.sg-fit');
-    var rail = story.querySelector('.sg-story__rail');
-    story.style.setProperty('--sg-extra', '0px');
-    stage.style.paddingTop = ''; stage.style.paddingBottom = '';
-    rail.style.height = '';
-    fits.forEach(function (el, i) { el.style.zoom = '1'; el.style.transform = ''; el.style.marginBottom = ''; el.style.width = (i === 0 ? 640 : 560) + 'px'; });
-    var h = [];
-    fits.forEach(function (el, i) { h[i] = el.offsetHeight; });
-    var target = Math.min(680, screen.clientWidth - 16);
-    var kk0 = [target / 640, target / 560, target / 560];
-    if (bigMQ.matches && h[0] > 0) kk0[0] = Math.min(kk0[0], (screen.clientHeight - 12) / h[0]);
-    fits.forEach(function (el, i) { el.style.zoom = kk0[i].toFixed(4); });
-    kz = kk0;
-    // A card taller than the stage (the long rate sheet, sometimes the brief) scrolls with the page.
-    var screenH = screen.clientHeight;
-    extra = 0;
-    for (var i = 0; i < 3; i++) { over[i] = Math.max(0, Math.ceil(h[i] * kz[i] - screenH)); extra += over[i]; }
-    story.style.setProperty('--sg-extra', extra + 'px');
-    story.classList.toggle('is-long', extra > 0);
-    beats.forEach(function (b, n) { b.classList.toggle('is-over', over[n] > 0); });
-    lastOff = [-1, -1, -1];
-    return true;
-  }
-
-  // 861 to 1023px wide: heading band above the card.
-  function fitDesk() {
-    deskOn = true;
-    var fits = story.querySelectorAll('.sg-fit');
-    var rail = story.querySelector('.sg-story__rail');
-    var wide = wideMQ.matches;
-    var base = wide ? [640, 560, 640] : [560, 560, 560];
-    var vw = document.documentElement.clientWidth;
-    story.style.setProperty('--sg-extra', '0px');
-    fits.forEach(function (el, i) { el.style.zoom = '1'; el.style.transform = ''; el.style.marginBottom = ''; el.style.width = base[i] + 'px'; });
-    var h = [];
-    fits.forEach(function (el, i) { h[i] = el.offsetHeight; });
-    stage.style.paddingTop = ''; stage.style.paddingBottom = '';
-    var cs = getComputedStyle(stage);
-    var innerH = stage.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
-    // Large screens: the walkthrough stops growing (about the size it has at 1536px wide) and stays centred.
-    var MAXW = 1600, MAXH = 1250;
-    if (innerH > MAXH) {
-      var padV = Math.floor((innerH - MAXH) / 2);
-      stage.style.paddingTop = (parseFloat(cs.paddingTop) + padV) + 'px';
-      stage.style.paddingBottom = (parseFloat(cs.paddingBottom) + padV) + 'px';
-      innerH = MAXH;
-    }
-    var vwc = Math.min(vw, MAXW);
-    var row = Math.min(vw - 48, MAXW - 48);
-    var SHADOW = 16;
-
-    // Heading, pills and caption sit in a band above the card and scale with the window.
-    var kr = clamp(Math.min(vwc / 820, innerH / 380), 1.2, 2.3);
-    story.style.setProperty('--sg-row', row + 'px');
-    story.style.setProperty('--sg-kr', kr.toFixed(3));
-    story.style.setProperty('--sg-kp', Math.min(kr, 1.6).toFixed(3));
-    rail.style.height = '';
-    var capEls = story.querySelectorAll('.sg-caption');
-    var band = rail.offsetHeight;
-    capEls.forEach(function (c) {
-      var was = c.className;
-      capEls.forEach(function (o) { o.style.display = 'none'; });
-      c.style.display = 'block';
-      band = Math.max(band, rail.offsetHeight);
-      capEls.forEach(function (o) { o.style.display = ''; });
-      c.className = was;
-    });
-    rail.style.height = band + 'px';
-    var area = innerH - band - 18 * kr;
-
-    // Card zoom: the window width sets the target; the inbox is short, so it grows to fill the width and height.
-    var t = clamp(vwc / 850, 1.45, 2.4);
-    var kk = [
-      Math.min(2.2, (row - SHADOW) / base[0], area / h[0]),
-      Math.min((row - SHADOW) / base[1], Math.max(t, Math.min(area / h[1], 2.8))),
-      Math.min((row - SHADOW) / base[2], t)
-    ];
-    kk[0] = Math.max(kk[0], Math.min(t, (row - SHADOW) / base[0]));
-    fits.forEach(function (el, i) { el.style.zoom = kk[i].toFixed(4); });
-    kz = kk;
-
-    // A card taller than the stage (the long rate sheet, and usually the brief) scrolls with the page:
-    // each one adds the part below the fold to the track.
-    var screenH = screen.clientHeight;
-    extra = 0;
-    for (var i = 0; i < 3; i++) { over[i] = Math.max(0, Math.ceil(h[i] * kz[i] - screenH)); extra += over[i]; }
-    story.style.setProperty('--sg-extra', extra + 'px');
-    story.classList.toggle('is-long', extra > 0);
-    beats.forEach(function (b, k) { b.classList.toggle('is-over', over[k] > 0); });
-    lastOff = [-1, -1, -1];
-    return true;
-  }
-
-  // Slice lengths on desktop: every step gets one run, plus the distance its card scrolls (if it is taller than the stage).
-  function deskRun() { return (range() - extra) / count; }
-  function deskStart(i) { var run = deskRun(), st = 0; for (var k = 0; k < i; k++) st += run + over[k]; return st; }
-
-  function deskUpdate(y) {
-    var run = deskRun(), st = 0, i = 0;
-    for (var k = 0; k < count; k++) {
-      if (y >= st + run + over[k] && k < count - 1) { st += run + over[k]; i = k + 1; } else { i = k; break; }
-    }
-    setBeat(i);
-    var fit = beats[i].querySelector('.sg-fit');
-    var off = over[i] > 0 ? Math.round(clamp(y - st - run * 0.25, 0, over[i])) : 0;
-    if (off !== lastOff[i]) {
-      lastOff[i] = off;
-      fit.style.transform = off ? 'translateY(' + (-off / kz[i]).toFixed(2) + 'px)' : '';
-      story.style.setProperty('--sg-ft', Math.min(off, 28) + 'px');
-      story.style.setProperty('--sg-fb', Math.min(over[i] - off, 28) + 'px');
-    }
-    story.classList.toggle('is-fade', over[i] > 0);
-  }
+  var deskMQ = window.matchMedia('(min-width: 1024px)');
+  var count = beats.length;
+  var current = 0;
+  var played = [false, false, false];
+  var state = ['unseen', 'unseen', 'unseen'];
+  var timers = [];
+  var ioTimer = 0;
+  var step1Armed = false;
+  var loadAt = Date.now();
 
   story.classList.add('is-live');
 
-  // Scroll brakes: one invisible snap anchor per beat, placed so the snapped scroll position is the middle
-  // of that beat's slice of the track (the same spot the 1 / 2 / 3 pills scroll to). Only present in live mode.
-  var snaps = [];
-  function syncSnaps() {
-    var live = story.classList.contains('is-live');
-    if (!live) {
-      snaps.forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
-      snaps = [];
-      document.documentElement.classList.remove('sg-snap');
-      return;
-    }
-    while (snaps.length < count) {
-      var el = document.createElement('div');
-      el.className = 'sg-snap';
-      el.setAttribute('aria-hidden', 'true');
-      track.appendChild(el);
-      snaps.push(el);
-    }
-    var stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
-    var padTop = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-    var len = range();
-    for (var k = 0; k < snaps.length; k++) {
-      // snap target y = anchor doc top + scroll-margin-top - scroll-padding-top; we want trackTop - stickyTop + len * mid
-      snaps[k].style.top = (len * ((k + 0.5) / count) - stickyTop + padTop).toFixed(1) + 'px';
-    }
-    document.documentElement.classList.add('sg-snap');
+  function later(fn, ms) {
+    var id = setTimeout(function () {
+      timers = timers.filter(function (t) { return t !== id; });
+      fn();
+    }, ms);
+    timers.push(id);
+    return id;
+  }
+  function clearTimers() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    if (ioTimer) { clearTimeout(ioTimer); ioTimer = 0; }
   }
 
-  function setBeat(i) {
-    if (i === current) return;
+  function lockHeight() {
+    if (!screen) return;
+    var max = 0;
+    beats.forEach(function (beat) {
+      var was = beat.className;
+      beat.classList.add('is-active');
+      beat.style.position = 'relative';
+      beat.style.visibility = 'hidden';
+      beat.style.opacity = '0';
+      max = Math.max(max, beat.offsetHeight);
+      beat.className = was;
+      beat.style.position = '';
+      beat.style.visibility = '';
+      beat.style.opacity = '';
+    });
+    var pad = parseFloat(getComputedStyle(screen).paddingTop) || 0;
+    screen.style.minHeight = (max + pad) + 'px';
+  }
+
+  function hideMarks() {
+    [leadCallout, revCallout].forEach(function (el) { if (el) el.classList.remove('is-on'); });
+    [leadArrow, revArrow].forEach(function (el) {
+      if (!el) return;
+      el.classList.remove('is-on', 'is-draw');
+    });
+  }
+
+  function relBox(el) {
+    var a = el.getBoundingClientRect();
+    var b = marks.getBoundingClientRect();
+    return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height, cx: a.left - b.left + a.width / 2, cy: a.top - b.top + a.height / 2 };
+  }
+
+  function setArrow(svg, x1, y1, x2, y2, bend, lift, curve) {
+    if (!svg) return;
+    var line = svg.querySelector('.sg-arrow__line');
+    var head = svg.querySelector('.sg-arrow__head');
+    var mx = (x1 + x2) / 2 + (bend || 0);
+    var my = (y1 + y2) / 2 + (lift == null ? -Math.abs(bend || 28) : lift);
+    var d;
+    var ang;
+    if (curve === 'c' || curve === 'deskTotal') {
+      var c1x;
+      var c1y;
+      var c2x;
+      var c2y;
+      if (curve === 'deskTotal') {
+        c1x = x1 + 78;
+        c1y = y1 + 6;
+        c2x = x2 - 62;
+        c2y = y2 - 48;
+      } else {
+        c1x = x1 + (bend || -36);
+        c1y = y1 + Math.max(28, (y2 - y1) * 0.42);
+        c2x = x2 + (lift == null ? -28 : lift);
+        c2y = y2 - 8;
+      }
+      d = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
+        ' C' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ' ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
+      ang = Math.atan2(y2 - c2y, x2 - c2x);
+    } else {
+      d = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' Q' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
+      ang = Math.atan2(y2 - my, x2 - mx);
+    }
+    line.setAttribute('d', d);
+    var len = deskMQ.matches ? 18 : 16;
+    var a1 = ang + 2.55;
+    var a2 = ang - 2.55;
+    head.setAttribute('d',
+      'M' + (x2 + Math.cos(a1) * len).toFixed(1) + ' ' + (y2 + Math.sin(a1) * len).toFixed(1) +
+      ' L' + x2.toFixed(1) + ' ' + y2.toFixed(1) +
+      ' L' + (x2 + Math.cos(a2) * len).toFixed(1) + ' ' + (y2 + Math.sin(a2) * len).toFixed(1)
+    );
+    var pathLen = 240;
+    try { pathLen = line.getTotalLength(); } catch (e) {}
+    line.style.strokeDasharray = String(pathLen);
+    line.style.setProperty('--sg-len', String(pathLen));
+    svg.setAttribute('viewBox', '0 0 ' + Math.max(marks.clientWidth, 1) + ' ' + Math.max(marks.clientHeight, 1));
+    svg.style.left = '0';
+    svg.style.top = '0';
+    svg.style.width = '100%';
+    svg.style.height = '100%';
+  }
+
+  function placeLeadMarks() {
+    var row = story.querySelector('.sg-mail--new');
+    var search = story.querySelector('.sg-inbox__search');
+    var tabs = story.querySelector('.sg-inbox__tabs');
+    if (!row || !leadCallout || !marks) return;
+    var rowBox = relBox(row);
+    var desk = deskMQ.matches;
+    if (desk && search) {
+      var s = relBox(search);
+      var badge = story.querySelector('.sg-mail--new .sg-badge') || row;
+      var b = relBox(badge);
+      leadCallout.style.left = (s.x + s.w - 268) + 'px';
+      leadCallout.style.top = (s.y + 10) + 'px';
+      leadCallout.classList.add('is-on');
+      var pill = relBox(leadCallout);
+      setArrow(leadArrow, pill.cx + 18, pill.y + pill.h - 2, b.x + b.w + 8, b.cy, 54, 18);
+    } else {
+      var t = tabs ? relBox(tabs) : rowBox;
+      var badgeM = story.querySelector('.sg-mail--new .sg-badge') || row;
+      var bm = relBox(badgeM);
+      var leadW = leadCallout.offsetWidth || 168;
+      leadCallout.style.left = Math.max(8, Math.min(t.x + t.w - leadW - 8, marks.clientWidth - leadW - 10)) + 'px';
+      leadCallout.style.top = (t.y + 4) + 'px';
+      leadCallout.classList.add('is-on');
+      var pillM = relBox(leadCallout);
+      setArrow(leadArrow, pillM.x + 18, pillM.y + pillM.h - 1, bm.x + bm.w + 6, bm.cy, 36, 10);
+    }
+  }
+
+  function placeRevMarks(key, label) {
+    var target = story.querySelector('[data-mark="' + key + '"]');
+    var brief = story.querySelector('.sg-brief');
+    if (!target || !brief || !revCallout) return;
+    revCallout.textContent = label;
+    revCallout.classList.add('is-on');
+    var t = relBox(target);
+    var card = relBox(brief);
+    var desk = deskMQ.matches;
+    var pillW = revCallout.offsetWidth;
+    var pillH = revCallout.offsetHeight;
+    if (desk) {
+      var left = card.x - 42 - pillW;
+      var top = key === 'total' ? (card.y - pillH - 10) : (t.cy - pillH / 2);
+      revCallout.style.left = Math.max(4, left) + 'px';
+      revCallout.style.top = top + 'px';
+      var pill = relBox(revCallout);
+      if (key === 'total') {
+        setArrow(revArrow, pill.x + pill.w - 2, pill.cy + 2, t.cx - 34, t.cy + 1, 0, 0, 'deskTotal');
+      } else {
+        setArrow(revArrow, pill.x + pill.w - 2, pill.cy, t.cx - 18, t.cy, 16, -18);
+      }
+    } else {
+      var capEl = story.querySelector('.sg-caption.is-active');
+      var capBox = capEl ? relBox(capEl) : null;
+      var topM = capBox ? (capBox.y + capBox.h + 8) : (card.y - pillH - 8);
+      if (topM + pillH + 8 > card.y) topM = card.y - pillH - 8;
+      revCallout.style.left = Math.max(4, card.x + 8) + 'px';
+      revCallout.style.top = Math.max(2, topM) + 'px';
+      var pillM = relBox(revCallout);
+      var endX = key === 'total' ? (t.x + 8) : (t.x - 2);
+      setArrow(revArrow, pillM.x + 16, pillM.y + pillM.h - 1, endX, t.cy, -28, -22, 'c');
+    }
+  }
+
+  function showLeadMarks(animate) {
+    placeLeadMarks();
+    if (leadCallout) leadCallout.classList.add('is-on');
+    if (leadArrow) {
+      leadArrow.classList.add('is-on');
+      if (animate && !reduce) leadArrow.classList.add('is-draw');
+    }
+  }
+
+  function showRevMarks(key, label, animate) {
+    placeRevMarks(key, label);
+    if (revCallout) revCallout.classList.add('is-on');
+    if (revArrow) {
+      revArrow.classList.add('is-on');
+      if (animate && !reduce) revArrow.classList.add('is-draw');
+    }
+  }
+
+  function settleBeat(i) {
+    state[i] = 'settled';
+    played[i] = true;
+    story.classList.remove('is-how-pulse', 'is-blink', 'is-refresh', 'is-stamp');
+    story.classList.add('is-how');
+    if (i === 0) {
+      story.classList.add('is-arrived');
+      if (current === 0) showLeadMarks(false);
+    }
+    if (i === 1) hideMarks();
+    if (i === 2) hideMarks();
+  }
+
+  function playStep1() {
+    if (played[0] || state[0] === 'playing') return;
+    if (reduce) { settleBeat(0); return; }
+    state[0] = 'playing';
+    var scan = Math.max(0, 900 - (Date.now() - loadAt));
+    later(function () {
+      story.classList.add('is-how', 'is-how-pulse');
+      later(function () {
+        story.classList.remove('is-how-pulse');
+        story.classList.add('is-blink');
+        later(function () {
+          story.classList.remove('is-blink');
+          story.classList.add('is-refresh');
+          later(function () {
+            story.classList.remove('is-refresh');
+            story.classList.add('is-arrived');
+            later(function () {
+              showLeadMarks(true);
+              later(function () { settleBeat(0); }, 800);
+            }, 520);
+          }, 620);
+        }, 780);
+      }, 1650);
+    }, scan);
+  }
+
+  function playStep2() {
+    if (played[1] || state[1] === 'playing') return;
+    if (reduce) { settleBeat(1); return; }
+    state[1] = 'playing';
+    var steps = [
+      ['total', 'Total Monthly Revenue'],
+      ['inbound', 'Inbound Revenue'],
+      ['storage', 'Storage Revenue'],
+      ['outbound', 'Outbound Revenue']
+    ];
+    function run(n) {
+      if (n >= steps.length) {
+        later(function () {
+          hideMarks();
+          settleBeat(1);
+        }, 700);
+        return;
+      }
+      hideMarks();
+      later(function () {
+        showRevMarks(steps[n][0], steps[n][1], true);
+        later(function () { run(n + 1); }, 1500);
+      }, 300);
+    }
+    later(function () { run(0); }, 420);
+  }
+
+  function playStep3() {
+    if (played[2] || state[2] === 'playing') return;
+    if (reduce) { settleBeat(2); return; }
+    state[2] = 'playing';
+    story.classList.add('is-stamp');
+    later(function () {
+      story.classList.remove('is-stamp');
+      settleBeat(2);
+    }, 900);
+  }
+
+  function playCurrent() {
+    if (current === 0) playStep1();
+    else if (current === 1) playStep2();
+    else playStep3();
+  }
+
+  function setBeat(i, opts) {
+    opts = opts || {};
+    if (i < 0 || i >= count) return;
+    var prev = current;
+    if (i !== prev) {
+      clearTimers();
+      if (state[prev] === 'playing') settleBeat(prev);
+      hideMarks();
+      beats.forEach(function (b) { b.classList.remove('is-leaving', 'is-entering'); });
+      story.classList.remove('is-sliding');
+      beats[prev].classList.remove('is-active', 'is-entering');
+      if (!reduce && !opts.instant) {
+        story.classList.add('is-sliding');
+        beats[prev].classList.add('is-leaving');
+        later(function () {
+          beats[prev].classList.remove('is-leaving');
+          story.classList.remove('is-sliding');
+        }, 400);
+      }
+    }
     current = i;
     for (var k = 0; k < count; k++) {
       var on = k === i;
       beats[k].classList.toggle('is-active', on);
       beats[k].setAttribute('aria-hidden', on ? 'false' : 'true');
-      if (pills[k]) { pills[k].classList.toggle('is-active', on); pills[k].setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      if (pills[k]) {
+        pills[k].classList.toggle('is-active', on);
+        pills[k].setAttribute('aria-selected', on ? 'true' : 'false');
+      }
       if (captions[k]) captions[k].classList.toggle('is-active', on);
     }
+    if (!reduce && !opts.instant && i !== prev) {
+      beats[i].classList.add('is-entering');
+      later(function () { beats[i].classList.remove('is-entering'); }, 400);
+    }
     story.setAttribute('data-beat', String(i));
-  }
-
-  // Scale each artifact down (never up) so it fits the pinned screen. If a viewport is too short to
-  // pin legibly, drop back to the stacked layout instead of shrinking text too far.
-  var MIN_SCALE = 0.7;
-  function fit() {
-    story.classList.add('is-live');
-    if (deskMQ.matches) {
-      if (colsMQ.matches ? fitDeskCols() : fitDesk()) { story.classList.remove('is-stacked'); syncSnaps(); return; }
-      story.classList.remove('is-live'); story.classList.add('is-stacked'); syncSnaps(); return;
-    }
-    if (deskOn) clearDesk();
-    var fits = story.querySelectorAll('.sg-fit');
-    fits.forEach(function (el) { el.style.transform = ''; el.style.marginBottom = ''; });
-    var avail = screen.clientHeight - 16;
-    var worst = 1;
-    fits.forEach(function (el) { if (avail > 0) worst = Math.min(worst, avail / el.offsetHeight); });
-    if (worst < MIN_SCALE) { story.classList.remove('is-live'); story.classList.add('is-stacked'); syncSnaps(); return; }
-    story.classList.remove('is-stacked');
-    fits.forEach(function (el) {
-      var h = el.offsetHeight;
-      var s = h > avail ? avail / h : 1;
-      if (s < 1) {
-        el.style.transform = 'scale(' + s.toFixed(3) + ')';
-        el.style.marginBottom = (-h * (1 - s)).toFixed(1) + 'px';
-      }
-    });
-    syncSnaps();
-  }
-
-  function range() {
-    return Math.max(track.offsetHeight - stage.offsetHeight, 1);
-  }
-
-  function trackTop() {
-    return track.getBoundingClientRect().top + window.pageYOffset;
-  }
-
-  function update() {
-    ticking = false;
-    if (navLock) return;
-    if (!story.classList.contains('is-live')) { updateStacked(); return; }
-    var stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
-    if (deskOn) {
-      deskUpdate(clamp(window.pageYOffset + stickyTop - trackTop(), 0, range() - 0.01));
-      return;
-    }
-    var p = (window.pageYOffset + stickyTop - trackTop()) / range();
-    p = Math.min(Math.max(p, 0), 0.9999);
-    setBeat(Math.floor(p * count));
-  }
-
-  // Stacked mode: the last beat whose top has passed the upper part of the viewport is the active one.
-  function updateStacked() {
-    if (navLock) return;
-    var mid = window.innerHeight * 0.6;
-    var pick = 0;
-    for (var k = 0; k < count; k++) { if (beats[k].getBoundingClientRect().top <= mid) pick = k; }
-    setBeat(pick);
-  }
-
-  function onScroll() {
-    if (navLock || !inView || ticking) return;
-    if (!story.classList.contains('is-live')) { ticking = true; window.requestAnimationFrame(function () { ticking = false; updateStacked(); }); return; }
-    ticking = true;
-    window.requestAnimationFrame(update);
-  }
-
-  // Jump to a beat: scroll the page to the middle of that beat's slice of the track.
-  // Pill navigation must not fight scroll snapping: WebKit (iOS / macOS Safari) can cancel or snap back a
-  // programmatic smooth scroll while html.sg-snap is active, and the scroll-driven update() would repaint
-  // intermediate beats on the way. So while a jump runs, scroll-driven updates are locked and (in live mode)
-  // snapping and smooth scrolling are switched off; both are restored once the jump lands.
-  var navLock = false;
-  var navTarget = -1;
-  var navTimer = 0;
-  var navY = 0;
-  var rootStyle = document.documentElement.style;
-
-  function endNav() {
-    if (!navLock) return;
-    clearTimeout(navTimer);
-    window.removeEventListener('scrollend', onNavScrollEnd);
-    rootStyle.scrollBehavior = 'auto';
-    if (Math.abs(window.pageYOffset - navY) > 2) window.scrollTo({ top: navY, behavior: 'auto' });
-    rootStyle.scrollBehavior = '';
-    if (story.classList.contains('is-live')) document.documentElement.classList.add('sg-snap');
-    navLock = false;
-    if (navTarget >= 0) setBeat(navTarget);
-    navTarget = -1;
-  }
-
-  function onNavScrollEnd() {
-    // Ignore the end of any earlier momentum scroll; finish once the jump has landed.
-    if (Math.abs(window.pageYOffset - navY) <= 2) endNav();
-  }
-
-  function beginNav(i, y, wait) {
-    clearTimeout(navTimer);
-    navLock = true;
-    navTarget = i;
-    navY = Math.max(Math.round(y), 0);
-    window.removeEventListener('scrollend', onNavScrollEnd);
-    window.addEventListener('scrollend', onNavScrollEnd);
-    navTimer = setTimeout(endNav, wait);
-  }
-
-  function goTo(i, smooth) {
-    if (isNaN(i) || i < 0 || i >= count) return;
-    var y;
-    if (!story.classList.contains('is-live')) {
-      // Stacked mode: place the beat just under the sticky header and the sticky step rail.
-      var header = document.querySelector('.site-header');
-      var rail = story.querySelector('.sg-story__rail');
-      var headerH = header ? header.getBoundingClientRect().height : 0;
-      var railH = rail ? rail.getBoundingClientRect().height : 0;
-      y = beats[i].getBoundingClientRect().top + window.pageYOffset - headerH - railH - 12;
-      beginNav(i, y, smooth && !reduce ? 900 : 150);
-      setBeat(i);
-      window.scrollTo({ top: navY, behavior: smooth && !reduce ? 'smooth' : 'auto' });
-      return;
-    }
-    // Live mode: the card swap is animated in place by setBeat, so move the track instantly.
-    var stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
-    if (deskOn) {
-      // Desktop: the middle of a step; a card that scrolls lands with its top showing.
-      y = trackTop() - stickyTop + deskStart(i) + deskRun() * (over[i] > 0 ? 0.12 : 0.5);
+    if (played[i] || reduce) {
+      settleBeat(i);
+    } else if (i === 0) {
+      armStep1();
     } else {
-      y = trackTop() - stickyTop + range() * ((i + 0.5) / count);
+      playCurrent();
     }
-    beginNav(i, y, 160);
-    document.documentElement.classList.remove('sg-snap');
-    rootStyle.scrollBehavior = 'auto';
-    setBeat(i);
-    window.scrollTo({ top: navY, behavior: 'auto' });
+    lockHeight();
   }
-  window.sgStoryGoTo = goTo;
+
+  function visibleRatio(el) {
+    var r = el.getBoundingClientRect();
+    var vh = window.innerHeight || 1;
+    var top = Math.max(r.top, 0);
+    var bot = Math.min(r.bottom, vh);
+    return Math.max(0, bot - top) / Math.max(r.height, 1);
+  }
+
+  function armStep1() {
+    if (played[0] || state[0] === 'playing' || step1Armed) return;
+    if (!('IntersectionObserver' in window)) { playStep1(); return; }
+    step1Armed = true;
+    var obs = new IntersectionObserver(function (entries) {
+      var hit = entries[0] && entries[0].intersectionRatio >= 0.37;
+      if (hit) {
+        if (!ioTimer) {
+          ioTimer = setTimeout(function () {
+            ioTimer = 0;
+            if (current === 0 && !played[0]) playStep1();
+          }, 280);
+        }
+      } else if (ioTimer) {
+        clearTimeout(ioTimer);
+        ioTimer = 0;
+      }
+    }, { threshold: [0, 0.2, 0.37, 0.5, 0.75] });
+    obs.observe(story);
+  }
+
+  function fastFinishIfNeeded() {
+    if (state[current] !== 'playing') return;
+    if (visibleRatio(screen) < 0.18 || visibleRatio(story) < 0.12) {
+      clearTimers();
+      settleBeat(current);
+    }
+  }
 
   pills.forEach(function (pill) {
-    pill.addEventListener('click', function () { goTo(parseInt(pill.getAttribute('data-beat'), 10), true); });
+    pill.addEventListener('click', function () {
+      setBeat(parseInt(pill.getAttribute('data-beat'), 10));
+    });
   });
   story.querySelectorAll('[data-goto]').forEach(function (btn) {
-    btn.addEventListener('click', function () { goTo(parseInt(btn.getAttribute('data-goto'), 10), true); });
+    btn.addEventListener('click', function () {
+      setBeat(parseInt(btn.getAttribute('data-goto'), 10));
+    });
   });
+  var recycle = story.querySelector('.sg-act--pass');
+  if (recycle) {
+    recycle.addEventListener('click', function () {
+      if (state[1] === 'playing') { clearTimers(); settleBeat(1); }
+    });
+  }
 
-  new IntersectionObserver(function (entries) {
-    inView = entries[0].isIntersecting;
-    if (inView) update();
-  }).observe(track);
+  window.addEventListener('scroll', fastFinishIfNeeded, { passive: true });
+  window.addEventListener('resize', refreshMarks);
+  function refreshMarks() {
+    lockHeight();
+    if (current === 0 && (played[0] || reduce)) placeLeadMarks();
+    if (current === 1 && revCallout && revCallout.classList.contains('is-on')) {
+      var label = revCallout.textContent;
+      var key = label.indexOf('Inbound') === 0 ? 'inbound' : label.indexOf('Storage') === 0 ? 'storage' : label.indexOf('Outbound') === 0 ? 'outbound' : 'total';
+      placeRevMarks(key, label);
+    }
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refreshMarks);
+  window.addEventListener('load', refreshMarks);
 
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', function () { fit(); update(); });
-  [deskMQ, wideMQ, colsMQ, bigMQ].forEach(function (mq) {
-    if (mq.addEventListener) mq.addEventListener('change', function () { fit(); update(); });
-  });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); update(); });
-  window.addEventListener('load', function () { fit(); update(); });
-  setBeat(0);
-  fit();
-  update();
+  if (reduce) {
+    story.classList.add('is-how', 'is-arrived');
+    played = [true, true, true];
+    state = ['settled', 'settled', 'settled'];
+  }
+  setBeat(0, { instant: true });
+  lockHeight();
 })();
 
 
