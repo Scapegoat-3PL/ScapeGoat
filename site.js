@@ -131,6 +131,7 @@
   var ioTimer = 0;
   var step1Armed = false;
   var loadAt = Date.now();
+  var storyMin = 0;
 
   story.classList.add('is-live');
 
@@ -152,19 +153,57 @@
     if (!screen) return;
     var max = 0;
     beats.forEach(function (beat) {
-      var was = beat.className;
-      beat.classList.add('is-active');
+      var live = beat.classList.contains('is-active') || beat.classList.contains('is-entering') || beat.classList.contains('is-leaving');
+      if (live || beat.offsetHeight > 0) {
+        max = Math.max(max, beat.offsetHeight);
+        return;
+      }
+      var prevPos = beat.style.position;
+      var prevVis = beat.style.visibility;
+      var prevOp = beat.style.opacity;
       beat.style.position = 'relative';
       beat.style.visibility = 'hidden';
       beat.style.opacity = '0';
       max = Math.max(max, beat.offsetHeight);
-      beat.className = was;
-      beat.style.position = '';
-      beat.style.visibility = '';
-      beat.style.opacity = '';
+      beat.style.position = prevPos;
+      beat.style.visibility = prevVis;
+      beat.style.opacity = prevOp;
     });
     var pad = parseFloat(getComputedStyle(screen).paddingTop) || 0;
     screen.style.minHeight = (max + pad) + 'px';
+    var capBox = story.querySelector('.sg-captions');
+    if (capBox) {
+      var maxCap = 0;
+      captions.forEach(function (cap) {
+        if (cap.classList.contains('is-active')) {
+          maxCap = Math.max(maxCap, cap.offsetHeight);
+          return;
+        }
+        var prevDisplay = cap.style.display;
+        var prevPos = cap.style.position;
+        var prevVis = cap.style.visibility;
+        var prevW = cap.style.width;
+        cap.style.display = 'block';
+        cap.style.position = 'absolute';
+        cap.style.visibility = 'hidden';
+        cap.style.width = capBox.clientWidth + 'px';
+        maxCap = Math.max(maxCap, cap.offsetHeight);
+        cap.style.display = prevDisplay;
+        cap.style.position = prevPos;
+        cap.style.visibility = prevVis;
+        cap.style.width = prevW;
+      });
+      if (deskMQ.matches) capBox.style.minHeight = maxCap + 'px';
+      else capBox.style.minHeight = '';
+    }
+    if (!deskMQ.matches) {
+      story.style.minHeight = '';
+      storyMin = Math.max(storyMin, story.offsetHeight);
+      story.style.minHeight = storyMin + 'px';
+    } else {
+      story.style.minHeight = '';
+      storyMin = 0;
+    }
   }
 
   function hideMarks() {
@@ -181,39 +220,13 @@
     return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height, cx: a.left - b.left + a.width / 2, cy: a.top - b.top + a.height / 2 };
   }
 
-  function setArrow(svg, x1, y1, x2, y2, bend, lift, curve) {
+  function drawArrow(svg, d, x2, y2, fromX, fromY) {
     if (!svg) return;
     var line = svg.querySelector('.sg-arrow__line');
     var head = svg.querySelector('.sg-arrow__head');
-    var mx = (x1 + x2) / 2 + (bend || 0);
-    var my = (y1 + y2) / 2 + (lift == null ? -Math.abs(bend || 28) : lift);
-    var d;
-    var ang;
-    if (curve === 'c' || curve === 'deskTotal') {
-      var c1x;
-      var c1y;
-      var c2x;
-      var c2y;
-      if (curve === 'deskTotal') {
-        c1x = x1 + 78;
-        c1y = y1 + 6;
-        c2x = x2 - 62;
-        c2y = y2 - 48;
-      } else {
-        c1x = x1 + (bend || -36);
-        c1y = y1 + Math.max(28, (y2 - y1) * 0.42);
-        c2x = x2 + (lift == null ? -28 : lift);
-        c2y = y2 - 8;
-      }
-      d = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
-        ' C' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ' ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
-      ang = Math.atan2(y2 - c2y, x2 - c2x);
-    } else {
-      d = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' Q' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
-      ang = Math.atan2(y2 - my, x2 - mx);
-    }
+    var ang = Math.atan2(y2 - fromY, x2 - fromX);
     line.setAttribute('d', d);
-    var len = deskMQ.matches ? 18 : 16;
+    var len = deskMQ.matches ? 16 : 14;
     var a1 = ang + 2.55;
     var a2 = ang - 2.55;
     head.setAttribute('d',
@@ -232,32 +245,61 @@
     svg.style.height = '100%';
   }
 
+  function n(v) { return v.toFixed(1); }
+
   function placeLeadMarks() {
     var row = story.querySelector('.sg-mail--new');
     var search = story.querySelector('.sg-inbox__search');
     var tabs = story.querySelector('.sg-inbox__tabs');
     if (!row || !leadCallout || !marks) return;
-    var rowBox = relBox(row);
     var desk = deskMQ.matches;
+    var badge = story.querySelector('.sg-mail--new .sg-badge') || row;
+    var b = relBox(badge);
+    leadCallout.classList.add('is-on');
     if (desk && search) {
       var s = relBox(search);
-      var badge = story.querySelector('.sg-mail--new .sg-badge') || row;
-      var b = relBox(badge);
-      leadCallout.style.left = (s.x + s.w - 268) + 'px';
-      leadCallout.style.top = (s.y + 10) + 'px';
-      leadCallout.classList.add('is-on');
+      var range = story.querySelector('.sg-inbox__range');
+      var promo = story.querySelector('.sg-inbox__tab--promo');
+      var pillW = leadCallout.offsetWidth || 210;
+      var pillH = leadCallout.offsetHeight || 34;
+      var left = Math.min(s.x + s.w - pillW - 36, Math.max(s.x + 168, s.x + s.w * 0.46));
+      leadCallout.style.left = left + 'px';
+      leadCallout.style.top = (s.y + (s.h - pillH) / 2 - 1) + 'px';
       var pill = relBox(leadCallout);
-      setArrow(leadArrow, pill.cx + 18, pill.y + pill.h - 2, b.x + b.w + 8, b.cy, 54, 18);
+      var x1 = pill.x + pill.w * 0.58;
+      var y1 = pill.y + pill.h - 2;
+      var x2 = b.x + b.w + 12;
+      var y2 = b.cy;
+      var rangeBox = range ? relBox(range) : null;
+      var promoBox = promo ? relBox(promo) : null;
+      var tabsBox = story.querySelector('.sg-inbox__tabs') ? relBox(story.querySelector('.sg-inbox__tabs')) : null;
+      var dropX = rangeBox && promoBox
+        ? (promoBox.x + promoBox.w + Math.max(12, (rangeBox.x - (promoBox.x + promoBox.w)) * 0.42))
+        : (rangeBox ? rangeBox.x - 40 : s.x + s.w - 56);
+      if (rangeBox) dropX = Math.min(dropX, rangeBox.x - 22);
+      dropX = Math.max(dropX, promoBox ? promoBox.x + promoBox.w + 10 : dropX);
+      var below = tabsBox ? (tabsBox.y + tabsBox.h + 6) : (y2 - 16);
+      var d = 'M' + n(x1) + ' ' + n(y1) +
+        ' C' + n(x1 + 18) + ' ' + n(y1 + 28) + ', ' + n(dropX + 8) + ' ' + n(y1 + 52) + ', ' + n(dropX) + ' ' + n(below) +
+        ' C' + n(dropX - 8) + ' ' + n(below + 18) + ', ' + n(x2 + 42) + ' ' + n(y2 - 8) + ', ' + n(x2) + ' ' + n(y2);
+      drawArrow(leadArrow, d, x2, y2, x2 + 20, y2 - 2);
     } else {
-      var t = tabs ? relBox(tabs) : rowBox;
-      var badgeM = story.querySelector('.sg-mail--new .sg-badge') || row;
-      var bm = relBox(badgeM);
+      var t = tabs ? relBox(tabs) : relBox(row);
       var leadW = leadCallout.offsetWidth || 168;
-      leadCallout.style.left = Math.max(8, Math.min(t.x + t.w - leadW - 8, marks.clientWidth - leadW - 10)) + 'px';
-      leadCallout.style.top = (t.y + 4) + 'px';
-      leadCallout.classList.add('is-on');
+      var inbox = story.querySelector('.sg-inbox');
+      var inboxBox = inbox ? relBox(inbox) : t;
+      leadCallout.style.left = Math.max(8, Math.min(inboxBox.x + inboxBox.w - leadW - 14, marks.clientWidth - leadW - 8)) + 'px';
+      leadCallout.style.top = (t.y + (t.h - (leadCallout.offsetHeight || 22)) / 2) + 'px';
       var pillM = relBox(leadCallout);
-      setArrow(leadArrow, pillM.x + 18, pillM.y + pillM.h - 1, bm.x + bm.w + 6, bm.cy, 36, 10);
+      var sx = pillM.x + pillM.w - 10;
+      var sy = pillM.y + pillM.h - 1;
+      var ex = b.x + b.w + 10;
+      var ey = b.cy;
+      var dM = 'M' + n(sx) + ' ' + n(sy) +
+        ' C' + n(sx + 12) + ' ' + n(sy + 12) + ', ' + n(sx + 2) + ' ' + n(sy + 18) + ', ' + n(sx - 20) + ' ' + n(sy + 16) +
+        ' C' + n(sx - 52) + ' ' + n(sy + 14) + ', ' + n(ex + 78) + ' ' + n(ey - 18) + ', ' + n(ex + 42) + ' ' + n(ey - 10) +
+        ' C' + n(ex + 26) + ' ' + n(ey - 6) + ', ' + n(ex + 14) + ' ' + n(ey - 1) + ', ' + n(ex) + ' ' + n(ey);
+      drawArrow(leadArrow, dM, ex, ey, ex + 14, ey - 2);
     }
   }
 
@@ -272,27 +314,63 @@
     var desk = deskMQ.matches;
     var pillW = revCallout.offsetWidth;
     var pillH = revCallout.offsetHeight;
+    var capEl = story.querySelector('.sg-caption.is-active');
+    var capBox = capEl ? relBox(capEl) : null;
     if (desk) {
-      var left = card.x - 42 - pillW;
-      var top = key === 'total' ? (card.y - pillH - 10) : (t.cy - pillH / 2);
-      revCallout.style.left = Math.max(4, left) + 'px';
+      var left = Math.max(4, card.x - 42 - pillW);
+      var floor = capBox ? (capBox.y + capBox.h + 22) : (card.y + 180);
+      var top;
+      if (key === 'total') top = floor;
+      else if (key === 'outbound') top = Math.max(floor + 48, Math.min(card.y + card.h - pillH - 28, t.cy + 88));
+      else top = Math.max(floor + 18, Math.min(card.y + card.h - pillH - 72, t.cy + 142));
+      if (capBox && top < capBox.y + capBox.h + 16) top = capBox.y + capBox.h + 16;
+      revCallout.style.left = left + 'px';
       revCallout.style.top = top + 'px';
       var pill = relBox(revCallout);
+      var x2 = t.x - 12;
+      var y2 = t.cy;
+      var railX = card.x - 16;
+      var d;
       if (key === 'total') {
-        setArrow(revArrow, pill.x + pill.w - 2, pill.cy + 2, t.cx - 34, t.cy + 1, 0, 0, 'deskTotal');
+        var sxT = pill.x + pill.w + 2;
+        var syT = pill.cy;
+        d = 'M' + n(sxT) + ' ' + n(syT) +
+          ' C' + n(sxT + 28) + ' ' + n(syT - 26) + ', ' + n(x2 - 78) + ' ' + n(y2 + 42) + ', ' + n(x2 - 36) + ' ' + n(y2 + 10) +
+          ' C' + n(x2 - 20) + ' ' + n(y2 + 2) + ', ' + n(x2 - 10) + ' ' + n(y2) + ', ' + n(x2) + ' ' + n(y2);
       } else {
-        setArrow(revArrow, pill.x + pill.w - 2, pill.cy, t.cx - 18, t.cy, 16, -18);
+        var sx = pill.x + pill.w - 2;
+        var sy = pill.y + 6;
+        var rise = Math.max(36, sy - y2);
+        d = 'M' + n(sx) + ' ' + n(sy) +
+          ' C' + n(sx + 54) + ' ' + n(sy - 4) + ', ' + n(card.x - 26) + ' ' + n(sy - rise * 0.38) + ', ' + n(railX) + ' ' + n(y2 + Math.min(36, rise * 0.28)) +
+          ' C' + n(card.x - 10) + ' ' + n(y2 + 6) + ', ' + n(x2 - 18) + ' ' + n(y2) + ', ' + n(x2) + ' ' + n(y2);
       }
+      drawArrow(revArrow, d, x2, y2, x2 - 20, y2);
     } else {
-      var capEl = story.querySelector('.sg-caption.is-active');
-      var capBox = capEl ? relBox(capEl) : null;
-      var topM = capBox ? (capBox.y + capBox.h + 8) : (card.y - pillH - 8);
-      if (topM + pillH + 8 > card.y) topM = card.y - pillH - 8;
-      revCallout.style.left = Math.max(4, card.x + 8) + 'px';
+      var capLeft = capBox ? capBox.x : 8;
+      var topM = capBox ? (capBox.y + capBox.h + 12) : (card.y - pillH - 8);
+      revCallout.style.left = Math.max(4, capLeft) + 'px';
       revCallout.style.top = Math.max(2, topM) + 'px';
+      var placed = relBox(revCallout);
+      if (capBox && placed.y < capBox.y + capBox.h + 8) {
+        revCallout.style.top = (parseFloat(revCallout.style.top) + (capBox.y + capBox.h + 8 - placed.y)) + 'px';
+        placed = relBox(revCallout);
+      }
+      if (placed.y + placed.h + 8 > card.y) {
+        revCallout.style.top = (parseFloat(revCallout.style.top) - (placed.y + placed.h + 8 - card.y)) + 'px';
+      }
       var pillM = relBox(revCallout);
-      var endX = key === 'total' ? (t.x + 8) : (t.x - 2);
-      setArrow(revArrow, pillM.x + 16, pillM.y + pillM.h - 1, endX, t.cy, -28, -22, 'c');
+      var gutterX = Math.max(10, card.x - 14);
+      var startX = pillM.x + 16;
+      var startY = pillM.y + pillM.h - 1;
+      var tipX = t.x - 12;
+      var tipY = t.cy;
+      var gy = startY + Math.max(22, (tipY - startY) * 0.34);
+      var dM = 'M' + n(startX) + ' ' + n(startY) +
+        ' C' + n(startX - 16) + ' ' + n(startY + 10) + ', ' + n(gutterX) + ' ' + n(startY + 22) + ', ' + n(gutterX) + ' ' + n(gy) +
+        ' C' + n(gutterX - 1) + ' ' + n(gy + 28) + ', ' + n(gutterX) + ' ' + n(tipY - 16) + ', ' + n(gutterX + 6) + ' ' + n(tipY - 6) +
+        ' C' + n(gutterX + 14) + ' ' + n(tipY + 2) + ', ' + n(tipX - 16) + ' ' + n(tipY + 1) + ', ' + n(tipX) + ' ' + n(tipY);
+      drawArrow(revArrow, dM, tipX, tipY, tipX - 16, tipY + 1);
     }
   }
 
@@ -422,6 +500,8 @@
       var on = k === i;
       beats[k].classList.toggle('is-active', on);
       beats[k].setAttribute('aria-hidden', on ? 'false' : 'true');
+      if (on) beats[k].removeAttribute('inert');
+      else beats[k].setAttribute('inert', '');
       if (pills[k]) {
         pills[k].classList.toggle('is-active', on);
         pills[k].setAttribute('aria-selected', on ? 'true' : 'false');
@@ -500,6 +580,7 @@
   window.addEventListener('scroll', fastFinishIfNeeded, { passive: true });
   window.addEventListener('resize', refreshMarks);
   function refreshMarks() {
+    storyMin = 0;
     lockHeight();
     if (current === 0 && (played[0] || reduce)) placeLeadMarks();
     if (current === 1 && revCallout && revCallout.classList.contains('is-on')) {
