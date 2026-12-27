@@ -132,6 +132,8 @@
   var step1Armed = false;
   var loadAt = Date.now();
   var storyMin = 0;
+  var fitWidth = 0;
+  var fitHeight = 0;
 
   story.classList.add('is-live');
 
@@ -163,31 +165,59 @@
     });
   }
 
+  function stableViewport() {
+    var w = window.innerWidth || 390;
+    var h = window.innerHeight || 844;
+    if (!fitHeight || w !== fitWidth) {
+      fitWidth = w;
+      fitHeight = h;
+    }
+    return { w: fitWidth, h: fitHeight };
+  }
+
+  function maxRailHeight() {
+    var rail = story.querySelector('.sg-story__rail');
+    var capBox = story.querySelector('.sg-captions');
+    if (!rail || !capBox) return 180;
+    var maxCap = 0;
+    captions.forEach(function (cap) {
+      var prevDisplay = cap.style.display;
+      var prevPos = cap.style.position;
+      var prevVis = cap.style.visibility;
+      var prevW = cap.style.width;
+      cap.style.display = 'block';
+      cap.style.position = 'absolute';
+      cap.style.visibility = 'hidden';
+      cap.style.width = capBox.clientWidth + 'px';
+      maxCap = Math.max(maxCap, cap.offsetHeight);
+      cap.style.display = prevDisplay;
+      cap.style.position = prevPos;
+      cap.style.visibility = prevVis;
+      cap.style.width = prevW;
+    });
+    return rail.offsetHeight - capBox.offsetHeight + maxCap;
+  }
+
   function fitStoryCards() {
     clearCardScale();
     if (deskMQ.matches) return;
+    var view = stableViewport();
     var headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 68;
     var storyPad = parseFloat(getComputedStyle(story).paddingTop) || 28;
-    var rail = story.querySelector('.sg-story__rail');
-    var railH = rail ? rail.offsetHeight : 180;
-    var gap = story.getAttribute('data-beat') === '1' ? 46 : 18;
+    var railH = maxRailHeight();
+    var gap = 24;
     var cardTop = headerH + storyPad + railH + gap;
-    var availH = Math.max(220, (window.innerHeight || 844) - cardTop - 8);
-    var availW = Math.max(220, (screen ? screen.clientWidth : 360) - 28);
+    var availH = Math.max(220, view.h - cardTop - 8);
+    var availW = Math.max(220, (screen ? screen.clientWidth : 360) - 32);
     story.querySelectorAll('.sg-beat[data-beat="1"] .sg-brief, .sg-beat[data-beat="2"] .sg-card').forEach(function (el) {
-      el.style.width = '';
-      var baseW = el.offsetWidth;
       var h = el.offsetHeight;
-      if (!h || !baseW) return;
-      var s = Math.min(1, availH / h);
+      var w = el.offsetWidth;
+      if (!h || !w) return;
+      var s = Math.min(1, availW / w);
+      if (h * s > availH) s = Math.max(availH / h, Math.min(s, 0.92));
       if (s < 0.7) s = 0.7;
+      if (s > 1) s = 1;
       if (s < 0.999) {
-        el.style.width = (availW / s).toFixed(1) + 'px';
-        h = el.offsetHeight;
-        s = Math.min(1, availH / h, availW / el.offsetWidth);
-        if (s < 0.7) s = 0.7;
-        el.style.width = (availW / s).toFixed(1) + 'px';
-        h = el.offsetHeight;
         el.style.transform = 'scale(' + s.toFixed(3) + ')';
         el.style.marginBottom = (-h * (1 - s)).toFixed(1) + 'px';
       }
@@ -243,8 +273,15 @@
       else capBox.style.minHeight = '';
     }
     if (!deskMQ.matches) {
+      var prevBeat = story.getAttribute('data-beat');
+      var prevPad = screen.style.paddingTop;
       story.style.minHeight = '';
-      storyMin = Math.max(storyMin, story.offsetHeight);
+      ['0', '1', '2'].forEach(function (beat) {
+        story.setAttribute('data-beat', beat);
+        storyMin = Math.max(storyMin, story.offsetHeight);
+      });
+      if (prevBeat != null) story.setAttribute('data-beat', prevBeat);
+      screen.style.paddingTop = prevPad;
       story.style.minHeight = storyMin + 'px';
     } else {
       story.style.minHeight = '';
@@ -381,22 +418,30 @@
     var tipX = amount.x - 5;
     var tipY = amount.cy;
     if (desk) {
-      var left = Math.max(4, Math.min(card.x - 18 - pillW, (titleBox ? titleBox.x + titleBox.w + 12 : card.x - pillW - 18)));
+      var left = Math.max(4, card.x - 42 - pillW);
       var floor = capBox ? (capBox.y + capBox.h + 22) : (card.y + 180);
       var top;
       var placedAbove = false;
+      var fromAbove = false;
       if (key === 'total' && titleBox) {
-        var above = titleBox.y - pillH - 12;
+        var marksBox = marks.getBoundingClientRect();
+        var header = document.querySelector('.site-header');
+        var headerBottom = header ? header.getBoundingClientRect().bottom : 68;
+        var above = -pillH - 8;
+        var pillGuess = { x: left, y: above, r: left + pillW, b: above + pillH };
         var hero = document.querySelector('.sg-top .btn');
         var heroBox = hero ? hero.getBoundingClientRect() : null;
-        var marksBox = marks.getBoundingClientRect();
-        var pillGuess = { x: left, y: above, r: left + pillW, b: above + pillH };
         var heroRel = heroBox ? { x: heroBox.left - marksBox.left, y: heroBox.top - marksBox.top, r: heroBox.right - marksBox.left, b: heroBox.bottom - marksBox.top } : null;
         var titleRel = { x: titleBox.x, y: titleBox.y, r: titleBox.x + titleBox.w, b: titleBox.y + titleBox.h };
-        if (above >= 2 && !overlaps(pillGuess, titleRel, 6) && !(heroRel && heroRel.b > 0 && overlaps(pillGuess, heroRel, 8))) {
+        var minTop = headerBottom + 6 - marksBox.top;
+        if (above < minTop) above = minTop;
+        pillGuess.y = above;
+        pillGuess.b = above + pillH;
+        var roomAbove = above + pillH <= titleBox.y - 6 && marksBox.top + above >= headerBottom + 4;
+        if (roomAbove && !overlaps(pillGuess, titleRel, 4) && !(heroRel && heroRel.b > headerBottom && overlaps(pillGuess, heroRel, 8))) {
           top = above;
-          left = Math.max(4, titleBox.x);
           placedAbove = true;
+          fromAbove = true;
         }
       }
       if (!placedAbove) {
@@ -410,12 +455,19 @@
       revCallout.style.top = top + 'px';
       var pill = relBox(revCallout);
       var d;
-      if (key === 'total') {
-        var sxT = pill.x + pill.w - 4;
-        var syT = pill.y + pill.h - 2;
+      if (key === 'total' && fromAbove) {
+        var sxT = pill.x + pill.w - 2;
+        var syT = pill.cy;
+        var railX = card.x - 16;
         d = 'M' + n(sxT) + ' ' + n(syT) +
-          ' C' + n(sxT + 36) + ' ' + n(syT + 8) + ', ' + n(tipX - 70) + ' ' + n(tipY - 28) + ', ' + n(tipX - 28) + ' ' + n(tipY - 6) +
-          ' C' + n(tipX - 16) + ' ' + n(tipY - 2) + ', ' + n(tipX - 8) + ' ' + n(tipY) + ', ' + n(tipX) + ' ' + n(tipY);
+          ' C' + n(sxT + 34) + ' ' + n(syT + 6) + ', ' + n(railX) + ' ' + n(syT + 42) + ', ' + n(railX) + ' ' + n(tipY - 34) +
+          ' C' + n(railX + 2) + ' ' + n(tipY - 8) + ', ' + n(tipX - 16) + ' ' + n(tipY) + ', ' + n(tipX) + ' ' + n(tipY);
+      } else if (key === 'total') {
+        var sxB = pill.x + pill.w - 2;
+        var syB = pill.y + 8;
+        d = 'M' + n(sxB) + ' ' + n(syB) +
+          ' C' + n(sxB + 46) + ' ' + n(syB - 28) + ', ' + n(tipX - 70) + ' ' + n(tipY + 36) + ', ' + n(tipX - 28) + ' ' + n(tipY + 8) +
+          ' C' + n(tipX - 14) + ' ' + n(tipY + 2) + ', ' + n(tipX - 6) + ' ' + n(tipY) + ', ' + n(tipX) + ' ' + n(tipY);
       } else {
         var sx = pill.x + pill.w - 2;
         var sy = pill.y + 6;
@@ -655,10 +707,23 @@
     });
   }
 
-  window.addEventListener('scroll', fastFinishIfNeeded, { passive: true });
-  window.addEventListener('resize', refreshMarks);
+  window.addEventListener('scroll', function () {
+    fastFinishIfNeeded();
+    if (deskMQ.matches && current === 1 && revCallout && revCallout.classList.contains('is-on') && revCallout.textContent === 'Total Monthly Revenue') {
+      placeRevMarks('total', 'Total Monthly Revenue');
+    }
+  }, { passive: true });
+  var lastFitWidth = window.innerWidth;
+  window.addEventListener('resize', function () {
+    if (!deskMQ.matches && window.innerWidth === lastFitWidth) return;
+    lastFitWidth = window.innerWidth;
+    fitWidth = 0;
+    fitHeight = 0;
+    refreshMarks();
+  });
   function refreshMarks() {
     storyMin = 0;
+    if (screen) screen.style.paddingTop = '';
     fitStoryCards();
     lockHeight();
     if (current === 0 && (played[0] || reduce)) placeLeadMarks();
