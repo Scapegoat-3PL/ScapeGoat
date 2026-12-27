@@ -149,13 +149,59 @@
     if (ioTimer) { clearTimeout(ioTimer); ioTimer = 0; }
   }
 
+  function visualHeight(el) {
+    if (!el) return 0;
+    return el.getBoundingClientRect().height;
+  }
+
+  function clearCardScale() {
+    story.querySelectorAll('.sg-fit, .sg-brief, .sg-card').forEach(function (el) {
+      el.style.transform = '';
+      el.style.marginBottom = '';
+      el.style.zoom = '';
+      el.style.width = '';
+    });
+  }
+
+  function fitStoryCards() {
+    clearCardScale();
+    if (deskMQ.matches) return;
+    var headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 68;
+    var storyPad = parseFloat(getComputedStyle(story).paddingTop) || 28;
+    var rail = story.querySelector('.sg-story__rail');
+    var railH = rail ? rail.offsetHeight : 180;
+    var gap = story.getAttribute('data-beat') === '1' ? 46 : 18;
+    var cardTop = headerH + storyPad + railH + gap;
+    var availH = Math.max(220, (window.innerHeight || 844) - cardTop - 8);
+    var availW = Math.max(220, (screen ? screen.clientWidth : 360) - 28);
+    story.querySelectorAll('.sg-beat[data-beat="1"] .sg-brief, .sg-beat[data-beat="2"] .sg-card').forEach(function (el) {
+      el.style.width = '';
+      var baseW = el.offsetWidth;
+      var h = el.offsetHeight;
+      if (!h || !baseW) return;
+      var s = Math.min(1, availH / h);
+      if (s < 0.7) s = 0.7;
+      if (s < 0.999) {
+        el.style.width = (availW / s).toFixed(1) + 'px';
+        h = el.offsetHeight;
+        s = Math.min(1, availH / h, availW / el.offsetWidth);
+        if (s < 0.7) s = 0.7;
+        el.style.width = (availW / s).toFixed(1) + 'px';
+        h = el.offsetHeight;
+        el.style.transform = 'scale(' + s.toFixed(3) + ')';
+        el.style.marginBottom = (-h * (1 - s)).toFixed(1) + 'px';
+      }
+    });
+  }
+
   function lockHeight() {
     if (!screen) return;
+    fitStoryCards();
     var max = 0;
     beats.forEach(function (beat) {
       var live = beat.classList.contains('is-active') || beat.classList.contains('is-entering') || beat.classList.contains('is-leaving');
       if (live || beat.offsetHeight > 0) {
-        max = Math.max(max, beat.offsetHeight);
+        max = Math.max(max, visualHeight(beat));
         return;
       }
       var prevPos = beat.style.position;
@@ -164,7 +210,7 @@
       beat.style.position = 'relative';
       beat.style.visibility = 'hidden';
       beat.style.opacity = '0';
-      max = Math.max(max, beat.offsetHeight);
+      max = Math.max(max, visualHeight(beat));
       beat.style.position = prevPos;
       beat.style.visibility = prevVis;
       beat.style.opacity = prevOp;
@@ -303,52 +349,86 @@
     }
   }
 
+  function amountBox(el) {
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    var a = range.getBoundingClientRect();
+    var b = marks.getBoundingClientRect();
+    if (!a.width) return relBox(el);
+    return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height, cx: a.left - b.left + a.width / 2, cy: a.top - b.top + a.height / 2 };
+  }
+
+  function overlaps(a, b, pad) {
+    pad = pad || 0;
+    return !(a.r < b.x - pad || a.x > b.r + pad || a.b < b.y - pad || a.y > b.b + pad);
+  }
+
   function placeRevMarks(key, label) {
     var target = story.querySelector('[data-mark="' + key + '"]');
     var brief = story.querySelector('.sg-brief');
     if (!target || !brief || !revCallout) return;
     revCallout.textContent = label;
     revCallout.classList.add('is-on');
-    var t = relBox(target);
+    var amount = amountBox(target);
     var card = relBox(brief);
     var desk = deskMQ.matches;
     var pillW = revCallout.offsetWidth;
     var pillH = revCallout.offsetHeight;
     var capEl = story.querySelector('.sg-caption.is-active');
     var capBox = capEl ? relBox(capEl) : null;
+    var titleEl = story.querySelector('.sg-story__title');
+    var titleBox = titleEl ? relBox(titleEl) : null;
+    var tipX = amount.x - 5;
+    var tipY = amount.cy;
     if (desk) {
-      var left = Math.max(4, card.x - 42 - pillW);
+      var left = Math.max(4, Math.min(card.x - 18 - pillW, (titleBox ? titleBox.x + titleBox.w + 12 : card.x - pillW - 18)));
       var floor = capBox ? (capBox.y + capBox.h + 22) : (card.y + 180);
       var top;
-      if (key === 'total') top = floor;
-      else if (key === 'outbound') top = Math.max(floor + 48, Math.min(card.y + card.h - pillH - 28, t.cy + 88));
-      else top = Math.max(floor + 18, Math.min(card.y + card.h - pillH - 72, t.cy + 142));
-      if (capBox && top < capBox.y + capBox.h + 16) top = capBox.y + capBox.h + 16;
+      var placedAbove = false;
+      if (key === 'total' && titleBox) {
+        var above = titleBox.y - pillH - 12;
+        var hero = document.querySelector('.sg-top .btn');
+        var heroBox = hero ? hero.getBoundingClientRect() : null;
+        var marksBox = marks.getBoundingClientRect();
+        var pillGuess = { x: left, y: above, r: left + pillW, b: above + pillH };
+        var heroRel = heroBox ? { x: heroBox.left - marksBox.left, y: heroBox.top - marksBox.top, r: heroBox.right - marksBox.left, b: heroBox.bottom - marksBox.top } : null;
+        var titleRel = { x: titleBox.x, y: titleBox.y, r: titleBox.x + titleBox.w, b: titleBox.y + titleBox.h };
+        if (above >= 2 && !overlaps(pillGuess, titleRel, 6) && !(heroRel && heroRel.b > 0 && overlaps(pillGuess, heroRel, 8))) {
+          top = above;
+          left = Math.max(4, titleBox.x);
+          placedAbove = true;
+        }
+      }
+      if (!placedAbove) {
+        left = Math.max(4, card.x - 28 - pillW);
+        if (key === 'total') top = floor;
+        else if (key === 'outbound') top = Math.max(floor + 48, Math.min(card.y + card.h - pillH - 28, tipY + 88));
+        else top = Math.max(floor + 18, Math.min(card.y + card.h - pillH - 72, tipY + 142));
+        if (capBox && top < capBox.y + capBox.h + 16) top = capBox.y + capBox.h + 16;
+      }
       revCallout.style.left = left + 'px';
       revCallout.style.top = top + 'px';
       var pill = relBox(revCallout);
-      var x2 = t.x - 12;
-      var y2 = t.cy;
-      var railX = card.x - 16;
       var d;
       if (key === 'total') {
-        var sxT = pill.x + pill.w + 2;
-        var syT = pill.cy;
+        var sxT = pill.x + pill.w - 4;
+        var syT = pill.y + pill.h - 2;
         d = 'M' + n(sxT) + ' ' + n(syT) +
-          ' C' + n(sxT + 28) + ' ' + n(syT - 26) + ', ' + n(x2 - 78) + ' ' + n(y2 + 42) + ', ' + n(x2 - 36) + ' ' + n(y2 + 10) +
-          ' C' + n(x2 - 20) + ' ' + n(y2 + 2) + ', ' + n(x2 - 10) + ' ' + n(y2) + ', ' + n(x2) + ' ' + n(y2);
+          ' C' + n(sxT + 36) + ' ' + n(syT + 8) + ', ' + n(tipX - 70) + ' ' + n(tipY - 28) + ', ' + n(tipX - 28) + ' ' + n(tipY - 6) +
+          ' C' + n(tipX - 16) + ' ' + n(tipY - 2) + ', ' + n(tipX - 8) + ' ' + n(tipY) + ', ' + n(tipX) + ' ' + n(tipY);
       } else {
         var sx = pill.x + pill.w - 2;
         var sy = pill.y + 6;
-        var rise = Math.max(36, sy - y2);
+        var railX = card.x - 16;
+        var rise = Math.max(36, sy - tipY);
         d = 'M' + n(sx) + ' ' + n(sy) +
-          ' C' + n(sx + 54) + ' ' + n(sy - 4) + ', ' + n(card.x - 26) + ' ' + n(sy - rise * 0.38) + ', ' + n(railX) + ' ' + n(y2 + Math.min(36, rise * 0.28)) +
-          ' C' + n(card.x - 10) + ' ' + n(y2 + 6) + ', ' + n(x2 - 18) + ' ' + n(y2) + ', ' + n(x2) + ' ' + n(y2);
+          ' C' + n(sx + 54) + ' ' + n(sy - 4) + ', ' + n(card.x - 26) + ' ' + n(sy - rise * 0.38) + ', ' + n(railX) + ' ' + n(tipY + Math.min(36, rise * 0.28)) +
+          ' C' + n(card.x - 10) + ' ' + n(tipY + 6) + ', ' + n(tipX - 18) + ' ' + n(tipY) + ', ' + n(tipX) + ' ' + n(tipY);
       }
-      drawArrow(revArrow, d, x2, y2, x2 - 20, y2);
+      drawArrow(revArrow, d, tipX, tipY, tipX - 20, tipY);
     } else {
       var capLeft = capBox ? capBox.x : 8;
-      var topM = capBox ? (capBox.y + capBox.h + 12) : (card.y - pillH - 8);
+      var topM = capBox ? (capBox.y + capBox.h + 8) : (card.y - pillH - 8);
       revCallout.style.left = Math.max(4, capLeft) + 'px';
       revCallout.style.top = Math.max(2, topM) + 'px';
       var placed = relBox(revCallout);
@@ -363,8 +443,6 @@
       var gutterX = Math.max(10, card.x - 14);
       var startX = pillM.x + 16;
       var startY = pillM.y + pillM.h - 1;
-      var tipX = t.x - 12;
-      var tipY = t.cy;
       var gy = startY + Math.max(22, (tipY - startY) * 0.34);
       var dM = 'M' + n(startX) + ' ' + n(startY) +
         ' C' + n(startX - 16) + ' ' + n(startY + 10) + ', ' + n(gutterX) + ' ' + n(startY + 22) + ', ' + n(gutterX) + ' ' + n(gy) +
@@ -581,6 +659,7 @@
   window.addEventListener('resize', refreshMarks);
   function refreshMarks() {
     storyMin = 0;
+    fitStoryCards();
     lockHeight();
     if (current === 0 && (played[0] || reduce)) placeLeadMarks();
     if (current === 1 && revCallout && revCallout.classList.contains('is-on')) {
