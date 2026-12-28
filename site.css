@@ -352,6 +352,25 @@ details.faq-item > div { padding-top: 10px; }
    overflow-x clip on the section would trap sticky, so live mode clips on the stage instead. */
 .sg-story.is-live { padding: 0; overflow: visible; }
 .sg-story.is-live .sg-story__track { position: relative; }
+/* Scroll-scrub: visuals are driven from paintScrub(t), so CSS keyframes stay off and reverse cleanly. */
+.sg-story.is-scrub.is-arrived .sg-mail--new,
+.sg-story.is-scrub.is-flash .sg-mail--new,
+.sg-story.is-scrub.is-arrived .sg-inbox__count,
+.sg-story.is-scrub.is-arrived .sg-badge,
+.sg-story.is-scrub.is-blink .sg-inbox,
+.sg-story.is-scrub.is-refresh .sg-inbox__refresh,
+.sg-story.is-scrub.is-how-pulse .sg-story__live::after,
+.sg-story.is-scrub.is-stamp .sg-card__head,
+.sg-story.is-scrub.is-stamp .sg-sec,
+.sg-story.is-scrub.is-stamp .sg-guard,
+.sg-story.is-scrub.is-stamp .sg-card__cta,
+.sg-story.is-scrub .sg-callout.is-pop { animation: none; }
+.sg-story.is-scrub.is-building .sg-sec,
+.sg-story.is-scrub.is-building .sg-guard,
+.sg-story.is-scrub.is-building .sg-card__cta,
+.sg-story.is-scrub.is-building .sg-sec.is-in,
+.sg-story.is-scrub.is-building .sg-guard.is-in,
+.sg-story.is-scrub.is-building .sg-card__cta.is-in { transition: none; }
 
 /* Scroll brakes (site.js adds html.sg-snap and the .sg-snap anchors only while the pinned walkthrough is live).
    proximity leaves normal scrolling alone outside the walkthrough; scroll-snap-stop: always keeps a fast fling
