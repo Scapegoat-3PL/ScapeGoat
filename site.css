@@ -370,8 +370,10 @@ details.faq-item > div { padding-top: 10px; }
   content: ""; position: absolute; inset: -4px; border: 2px solid #FF4B01; border-radius: 50%;
   animation: sgLiveRing 0.9s ease-out 3;
 }
-.sg-story.is-arrived .sg-story__live { animation: none; opacity: 1; transform: none; }
-.sg-story.is-arrived .sg-story__live::after { content: none; animation: none; }
+.sg-story.is-arrived .sg-story__live,
+.sg-story.is-how-settled .sg-story__live { animation: none; opacity: 1; transform: none; }
+.sg-story.is-arrived .sg-story__live::after,
+.sg-story.is-how-settled .sg-story__live::after { content: none; animation: none; }
 @keyframes sgLiveDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.55; } }
 @keyframes sgHowPulse { 0%, 100% { color: var(--ink); } 42% { color: #FF4B01; } }
 @keyframes sgLiveRing { 0% { transform: scale(0.55); opacity: 0.95; } 100% { transform: scale(2.6); opacity: 0; } }
@@ -398,7 +400,7 @@ details.faq-item > div { padding-top: 10px; }
 .sg-fit { width: 100%; max-width: 560px; margin: 0 auto; }
 
 .sg-story.is-live .sg-screen { overflow: visible; }
-.sg-story.is-live.is-sliding { overflow: visible; }
+.sg-story.is-live.is-sliding { overflow-x: clip; overflow-y: visible; }
 .sg-story.is-live.is-sliding .sg-screen { overflow: visible; }
 .sg-story.is-live .sg-beat {
   position: absolute; left: 0; right: 0; top: 0;

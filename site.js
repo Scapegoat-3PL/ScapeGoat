@@ -489,7 +489,7 @@
     state[i] = 'settled';
     played[i] = true;
     story.classList.remove('is-how-pulse', 'is-blink', 'is-refresh', 'is-stamp');
-    story.classList.add('is-how');
+    story.classList.add('is-how', 'is-how-settled');
     if (i === 0) {
       story.classList.add('is-arrived');
       if (current === 0) showLeadMarks(false);
@@ -589,7 +589,8 @@
       if (prev === 0 && !played[0] && state[0] !== 'playing') {
         step1Queued = false;
         state[0] = 'unseen';
-        story.classList.remove('is-how', 'is-how-pulse', 'is-blink', 'is-refresh');
+        story.classList.remove('is-how-pulse', 'is-blink', 'is-refresh');
+        story.classList.add('is-how', 'is-how-settled');
       } else if (state[prev] === 'playing') settleBeat(prev);
       hideMarks();
       beats.forEach(function (b) { b.classList.remove('is-leaving', 'is-entering'); });
@@ -605,6 +606,11 @@
       }
     }
     current = i;
+    if (i === 0 && !played[0] && !reduce) {
+      story.classList.remove('is-how', 'is-how-settled', 'is-how-pulse', 'is-blink', 'is-refresh');
+    } else if (i !== 0 && !played[0]) {
+      story.classList.add('is-how', 'is-how-settled');
+    }
     for (var k = 0; k < count; k++) {
       var on = k === i;
       beats[k].classList.toggle('is-active', on);
@@ -818,7 +824,7 @@
   window.addEventListener('load', refreshMarks);
 
   if (reduce) {
-    story.classList.add('is-how', 'is-arrived');
+    story.classList.add('is-how', 'is-how-settled', 'is-arrived');
     played = [true, true, true];
     state = ['settled', 'settled', 'settled'];
   }
