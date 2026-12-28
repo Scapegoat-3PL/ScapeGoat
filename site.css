@@ -345,7 +345,7 @@ details.faq-item > div { padding-top: 10px; }
    Homepage hero + 3-step story (sg-* scoped; used only by index.html)
    ========================================================================== */
 .sg-top { padding: 32px 0 18px; text-align: center; }
-.sg-top h1 { font-size: clamp(40px, 6.4vw, 68px); max-width: 15ch; margin: 0 auto 22px; line-height: 1.02; }
+.sg-top h1 { font-size: clamp(40px, 6.4vw, 68px); max-width: 15ch; margin: 0 auto 22px; line-height: 1.02; text-wrap: balance; }
 
 .sg-story { position: relative; padding: 28px 0 36px; overflow-x: clip; }
 /* Sticky scroll track: the stage pins under the header while scroll moves through the three steps.
@@ -682,7 +682,7 @@ button.sg-mail { width: 100%; margin: 0; border-top: 0; border-right: 0; border-
 @media (max-width: 768px) {
   .sg-story__inner { gap: 10px; }
   .sg-top { padding: 32px 0 18px; }
-  .sg-top h1 { font-size: 42px; margin-bottom: 22px; }
+  .sg-top h1 { font-size: min(42px, calc((100vw - 28px) * 0.102)); max-width: 100%; margin-bottom: 22px; }
   .sg-top .btn--lg { width: 100%; }
   .sg-story { padding: 10px 0 32px; }
   .sg-story.is-live .sg-story__stage { padding: 10px 0 32px; }
