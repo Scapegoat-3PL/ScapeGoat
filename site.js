@@ -52,8 +52,10 @@
         var root = document.documentElement;
         var prev = root.style.scrollBehavior;
         root.style.scrollBehavior = 'auto';
+        root.classList.remove('sg-snap');
         formCard.scrollIntoView(true);
         root.style.scrollBehavior = prev;
+        if (document.querySelector('.sg-story.is-live')) root.classList.add('sg-snap');
         return;
       }
       setTimeout(poll, 100);
@@ -791,8 +793,10 @@
     var root = document.documentElement;
     var prev = root.style.scrollBehavior;
     root.style.scrollBehavior = 'auto';
+    pauseSnap();
     window.scrollTo({ top: top, left: 0, behavior: 'auto' });
     root.style.scrollBehavior = prev;
+    restoreSnapSoon(220);
   }
   function scrollIsProgrammatic() {
     if (performance.now() < programmaticUntil) return true;
@@ -1193,8 +1197,10 @@
     var root = document.documentElement;
     var prev = root.style.scrollBehavior;
     root.style.scrollBehavior = 'auto';
+    pauseSnap();
     window.scrollTo({ top: Math.max(0, Math.round(y)), left: 0, behavior: 'auto' });
     root.style.scrollBehavior = prev;
+    restoreSnapSoon(400);
   }
 
   function settleHashLanding() {
@@ -1388,6 +1394,7 @@
     var root = document.documentElement;
     var prevBehavior = root.style.scrollBehavior;
     root.style.scrollBehavior = 'auto';
+    pauseSnap();
     function jump(y) {
       window.scrollTo({ top: y, left: 0, behavior: 'auto' });
     }
@@ -1399,6 +1406,7 @@
       rafId = 0;
       root.style.scrollBehavior = prevBehavior;
       programmaticUntil = 0;
+      restoreSnap();
     }
     frameCleanup = cleanup;
     function finish() {
@@ -1451,17 +1459,66 @@
     }
   }
 
-  // Each step gets a short slice of the pinned track so the walkthrough stays crisp.
-  // 58% of the viewport, clamped to 420-560px.
+  // Each step gets a longer slice of the pinned track so a fast phone flick still lands on the beat.
+  // 116% of the viewport, clamped to 840-1120px.
   var stepGen = 0;
   var navLock = false;
   var navGen = 0;
   var hashParked = false;
   var scrollTick = false;
+  var snaps = [];
+  var snapPaused = false;
+  var snapTimer = 0;
 
   function stepRun() {
     var h = window.innerHeight || 800;
-    return Math.round(Math.min(Math.max(h * 0.58, 420), 560));
+    return Math.round(Math.min(Math.max(h * 1.16, 840), 1120));
+  }
+
+  function pauseSnap() {
+    snapPaused = true;
+    clearTimeout(snapTimer);
+    document.documentElement.classList.remove('sg-snap');
+  }
+
+  function restoreSnap() {
+    if (navLock || framing) return;
+    snapPaused = false;
+    if (story.classList.contains('is-live') && snaps.length) {
+      document.documentElement.classList.add('sg-snap');
+    }
+  }
+
+  function restoreSnapSoon(ms) {
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(restoreSnap, ms);
+  }
+
+  // Scroll brakes: one invisible snap anchor per beat, placed so the snapped scroll position is the middle
+  // of that beat's slice of the track. Only present in live mode.
+  function syncSnaps() {
+    var live = story.classList.contains('is-live');
+    if (!live || !track || !stage) {
+      snaps.forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
+      snaps = [];
+      document.documentElement.classList.remove('sg-snap');
+      return;
+    }
+    while (snaps.length < count) {
+      var el = document.createElement('div');
+      el.className = 'sg-snap';
+      el.setAttribute('aria-hidden', 'true');
+      track.appendChild(el);
+      snaps.push(el);
+    }
+    var pinTop = stickyTop();
+    var padTop = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    var len = trackRange();
+    for (var k = 0; k < snaps.length; k++) {
+      // snap target y = anchor doc top + scroll-margin-top - scroll-padding-top; we want trackTop - stickyTop + len * mid
+      snaps[k].style.top = (len * ((k + 0.5) / count) - pinTop + padTop).toFixed(1) + 'px';
+    }
+    if (!snapPaused) document.documentElement.classList.add('sg-snap');
   }
 
   function stickyTop() {
@@ -1482,6 +1539,7 @@
   function syncTrack() {
     if (!track || !stage) return;
     track.style.height = (stage.offsetHeight + stepRun() * count) + 'px';
+    syncSnaps();
   }
 
   function progressY() {
@@ -1574,10 +1632,12 @@
     var target = Math.max(0, Math.round(y));
     navLock = true;
     hashParked = false;
+    pauseSnap();
     function land() {
       if (gen !== navGen) return;
       jumpTo(target);
       navLock = false;
+      restoreSnap();
       if (done) done();
     }
     if (reduce || Math.abs(window.pageYOffset - target) <= 2) {
@@ -1624,12 +1684,14 @@
     hashParked = true;
     var gen = ++navGen;
     navLock = true;
+    pauseSnap();
     var target = Math.max(0, Math.round(anchorY(el)));
     function land() {
       if (gen !== navGen) return;
       jumpTo(Math.max(0, Math.round(anchorY(el))));
       navLock = false;
       hashParked = true;
+      restoreSnap();
     }
     if (reduce) {
       land();
@@ -1657,6 +1719,7 @@
     navGen += 1;
     navLock = false;
     jumpTo(window.pageYOffset);
+    restoreSnap();
   }
 
   pills.forEach(function (pill) {
