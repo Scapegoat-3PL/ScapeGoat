@@ -352,6 +352,15 @@ details.faq-item > div { padding-top: 10px; }
    overflow-x clip on the section would trap sticky, so live mode clips on the stage instead. */
 .sg-story.is-live { padding: 0; overflow: visible; }
 .sg-story.is-live .sg-story__track { position: relative; }
+
+/* Scroll brakes (site.js adds html.sg-snap and the .sg-snap anchors only while the pinned walkthrough is live).
+   proximity leaves normal scrolling alone outside the walkthrough; scroll-snap-stop: always keeps a fast fling
+   from skipping past the next beat. */
+html.sg-snap { scroll-snap-type: y proximity; }
+.sg-story .sg-snap {
+  position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none;
+  scroll-snap-align: start; scroll-snap-stop: always;
+}
 .sg-story.is-live .sg-story__stage {
   position: sticky; top: var(--header-h); z-index: 2;
   min-height: calc(100vh - var(--header-h));
@@ -674,6 +683,13 @@ button.sg-mail { width: 100%; margin: 0; border-top: 0; border-right: 0; border-
   .sg-story.is-live .sg-guard__short { white-space: nowrap; }
   .sg-story.is-brief-lift .sg-caption[data-beat="1"] { transform: translateY(-8px); }
   .sg-marks { overflow: visible; }
+}
+
+/* Desktop wheel scrolling: phone scroll brakes (scroll-snap-stop: always) swallow single
+   mouse-wheel notches, so snapping is switched off here; the snap anchors stay inert. */
+@media (min-width: 861px) and (min-height: 600px) {
+  html.sg-snap { scroll-snap-type: none; }
+  .sg-story .sg-snap { scroll-snap-align: none; scroll-snap-stop: normal; }
 }
 
 @media (min-width: 861px) {
