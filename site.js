@@ -1120,7 +1120,62 @@
   }
 
   var userScrollAt = 0;
+  var visitorMoved = false;
   function markUserScroll() { userScrollAt = performance.now(); }
+  function markVisitor() { visitorMoved = true; }
+
+  function hashElement() {
+    var raw = (location.hash || '').replace(/^#/, '');
+    if (!raw) return null;
+    var id = raw;
+    try { id = decodeURIComponent(raw); } catch (e) {}
+    if (!id) return null;
+    return document.getElementById(id);
+  }
+
+  function anchorTopOffset(el) {
+    if (el && el.id === 'pass-opportunity') return headerOffset() + 12;
+    var margin = parseFloat(window.getComputedStyle(el).scrollMarginTop);
+    if (!isFinite(margin)) margin = 0;
+    return headerOffset() + margin;
+  }
+
+  function alignHashElement() {
+    if (visitorMoved) return;
+    var el = hashElement();
+    if (!el) return;
+    var y = el.getBoundingClientRect().top + window.pageYOffset - anchorTopOffset(el);
+    programmaticUntil = performance.now() + 400;
+    var root = document.documentElement;
+    var prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo({ top: Math.max(0, Math.round(y)), left: 0, behavior: 'auto' });
+    root.style.scrollBehavior = prev;
+  }
+
+  function settleHashLanding() {
+    if (visitorMoved || !hashElement()) return;
+    fitStoryCards();
+    lockHeight();
+    alignHashElement();
+  }
+
+  function samePageAnchor(link) {
+    if (!link || !link.getAttribute) return false;
+    var href = link.getAttribute('href') || '';
+    if (!href || href.charAt(0) === '#') return href.length > 1;
+    try {
+      var url = new URL(link.href, location.href);
+      return url.origin === location.origin && url.pathname === location.pathname && url.hash.length > 1;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function leaveForAnchor() {
+    markVisitor();
+    if (autoplayLive) cancelAutoplay();
+  }
 
   function onUserScroll() {
     if (framing) return;
@@ -1134,14 +1189,19 @@
   }
 
   function onWheel() {
+    markVisitor();
     markUserScroll();
     if (autoplayLive) cancelAutoplay();
   }
   function onTouchMove() {
+    markVisitor();
     markUserScroll();
     if (autoplayLive) cancelAutoplay();
   }
   function onKey(e) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'Home' || e.key === 'End' || e.key === ' ') {
+      markVisitor();
+    }
     if (!autoplayLive) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'Home' || e.key === 'End' || e.key === ' ') {
       markUserScroll();
@@ -1269,7 +1329,7 @@
       startStep(i);
       return;
     }
-    var target = frameTarget();
+    var target = deskMQ.matches ? deskFrameTarget() : frameTarget();
     var gen = ++frameGen;
     framing = true;
     programmaticUntil = performance.now() + 2000;
@@ -1390,6 +1450,15 @@
   window.addEventListener('wheel', onWheel, { passive: true });
   window.addEventListener('touchmove', onTouchMove, { passive: true });
   window.addEventListener('keydown', onKey);
+  window.addEventListener('pointerdown', markVisitor, { passive: true });
+  document.addEventListener('click', function (e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!samePageAnchor(link)) return;
+    leaveForAnchor();
+  }, true);
+  window.addEventListener('hashchange', function () {
+    leaveForAnchor();
+  });
 
   var lastFitWidth = window.innerWidth;
   window.addEventListener('resize', function () {
@@ -1413,8 +1482,14 @@
       placeRevMarks(key, label);
     }
   }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refreshMarks);
-  window.addEventListener('load', refreshMarks);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
+    refreshMarks();
+    settleHashLanding();
+  });
+  window.addEventListener('load', function () {
+    refreshMarks();
+    settleHashLanding();
+  });
 
   function openedAwayFromTop() {
     if (location.hash && location.hash.length > 1) return true;
@@ -1440,16 +1515,17 @@
     paintCaptions(0);
     startAutoplay();
   }
+  settleHashLanding();
+  window.setTimeout(settleHashLanding, 250);
+  window.setTimeout(settleHashLanding, 800);
   window.addEventListener('load', function () {
-    if (!autoplayLive || reduce) return;
-    if (!openedAwayFromTop()) return;
-    autoplay = false;
-    stopClock();
-    settleBeat(0, false);
-    paintCaptions(99);
-    if (window.pageYOffset > 2 || (location.hash && location.hash.length > 1)) {
-      window.scrollTo(0, window.pageYOffset);
+    if (autoplayLive && !reduce && openedAwayFromTop()) {
+      autoplay = false;
+      stopClock();
+      settleBeat(0, false);
+      paintCaptions(99);
     }
+    settleHashLanding();
   });
 })();
 
