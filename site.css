@@ -20,7 +20,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 16px); }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 16px); scroll-snap-type: none; }
 
 body {
   margin: 0;
@@ -372,17 +372,7 @@ details.faq-item > div { padding-top: 10px; }
 .sg-story.is-scrub.is-building .sg-guard.is-in,
 .sg-story.is-scrub.is-building .sg-card__cta.is-in { transition: none; }
 
-/* Scroll brakes (site.js adds html.sg-snap and the .sg-snap anchors while the walkthrough is live
-   and scrollY is still above the form release). y mandatory is required on a long phone track:
-   proximity does not brake a touch fling, so a swipe would skip the settled steps.
-   scroll-snap-stop: always hard-stops that fling at each .sg-snap. site.js drops html.sg-snap
-   at the form so the rest of the page scrolls freely. */
-html.sg-snap { scroll-snap-type: y mandatory; }
-.sg-story .sg-snap {
-  position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none;
-  scroll-margin-top: 0;
-  scroll-snap-align: start; scroll-snap-stop: always;
-}
+html.sg-story-page { scroll-snap-type: none; }
 .sg-story.is-live .sg-story__stage {
   position: sticky; top: var(--header-h); z-index: 2;
   min-height: calc(100vh - var(--header-h));
@@ -420,6 +410,10 @@ html.sg-snap { scroll-snap-type: y mandatory; }
 .sg-pill.is-flash {
   box-shadow: inset 0 3px 0 rgba(255,75,1,0.85), inset 0 -3px 0 rgba(255,75,1,0.85), 3px 3px 0 var(--ink);
 }
+.sg-pill.is-shake {
+  border-color: #EA580C;
+  box-shadow: 0 0 0 3px rgba(234,88,12,0.38), 0 0 14px rgba(234,88,12,0.42), 3px 3px 0 var(--ink);
+}
 
 .sg-pills { display: flex; gap: 8px; }
 .sg-pill {
@@ -439,14 +433,17 @@ html.sg-snap { scroll-snap-type: y mandatory; }
 .sg-caption span { color: var(--ink); }
 
 .sg-screen { position: relative; width: 100%; }
-.sg-story.is-live.is-sliding .sg-screen { transition: min-height 0.45s ease; }
+.sg-story.is-live.is-sliding .sg-screen,
+.sg-story.is-live.is-opening .sg-screen { transition: min-height 0.45s ease; }
 .sg-beat { width: 100%; }
 .sg-fit { width: 100%; max-width: 560px; margin: 0 auto; transform-origin: top center; }
 
 .sg-story.is-live .sg-screen { overflow: visible; }
 html.sg-story-page, html.sg-story-page body { overflow-x: clip; }
-.sg-story.is-live.is-sliding { overflow-x: clip; overflow-y: visible; }
-.sg-story.is-live.is-sliding .sg-screen { overflow-x: clip; overflow-y: hidden; }
+.sg-story.is-live.is-sliding,
+.sg-story.is-live.is-opening { overflow-x: clip; overflow-y: visible; }
+.sg-story.is-live.is-sliding .sg-screen,
+.sg-story.is-live.is-opening .sg-screen { overflow-x: clip; overflow-y: hidden; }
 .sg-story.is-live .sg-beat {
   position: absolute; left: 0; right: 0; top: 0;
   opacity: 0; visibility: hidden; pointer-events: none;
@@ -466,6 +463,13 @@ html.sg-story-page, html.sg-story-page body { overflow-x: clip; }
   box-shadow: -10px 0 18px rgba(26,32,44,0.16);
   transition: none;
 }
+.sg-story.is-live.is-opening .sg-beat.is-leaving,
+.sg-story.is-live.is-opening .sg-beat.is-entering {
+  transform-origin: center 28%;
+  box-shadow: none;
+  background: transparent;
+}
+.sg-story.is-live.is-opening .sg-beat.is-entering { background: var(--paper); }
 
 .sg-marks { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: visible; }
 .sg-lead-shift { position: absolute; inset: 0; pointer-events: none; }
@@ -707,13 +711,6 @@ button.sg-mail { width: 100%; margin: 0; border-top: 0; border-right: 0; border-
   .sg-marks { overflow: visible; }
 }
 
-/* Desktop wheel scrolling: phone scroll brakes (scroll-snap-stop: always) swallow single
-   mouse-wheel notches, so snapping is switched off here; the snap anchors stay inert. */
-@media (min-width: 861px) and (min-height: 600px) {
-  html.sg-snap { scroll-snap-type: none; }
-  .sg-story .sg-snap { scroll-snap-align: none; scroll-snap-stop: normal; }
-}
-
 @media (min-width: 861px) {
   .sg-story__title { font-size: 34px; color: var(--muted); letter-spacing: 0.4px; margin-bottom: 18px; font-weight: 500; }
   .sg-caption strong { font-size: 24px; margin-bottom: 4px; display: block; }
@@ -755,7 +752,8 @@ button.sg-mail { width: 100%; margin: 0; border-top: 0; border-right: 0; border-
   .sg-callout--lead { font-size: 20px; padding: 7px 13px 6px; transform: rotate(-2deg); transform-origin: center center; }
   .sg-callout--rev { font-size: 21px; padding: 8px 16px; transform: rotate(-2deg); transform-origin: right center; }
   .sg-arrow__line, .sg-arrow__head { stroke-width: 5.5; }
-  .sg-story.is-live.is-sliding { overflow-x: clip; overflow-y: visible; }
+  .sg-story.is-live.is-sliding,
+  .sg-story.is-live.is-opening { overflow-x: clip; overflow-y: visible; }
 }
 
 @media (min-width: 1024px) and (max-width: 1199px) {
@@ -899,8 +897,10 @@ button.sg-mail { width: 100%; margin: 0; border-top: 0; border-right: 0; border-
   .sg-act--quote,
   .sg-act--quote.is-pulse { animation: none !important; }
   .sg-arrow.is-on .sg-arrow__head { opacity: 1; }
-  .sg-story.is-live.is-sliding .sg-screen { transition: none; }
+  .sg-story.is-live.is-sliding .sg-screen,
+  .sg-story.is-live.is-opening .sg-screen { transition: none; }
   .sg-story.is-live .sg-beat, .sg-story.is-live .sg-beat.is-leaving, .sg-story.is-live .sg-beat.is-entering, .sg-story.is-live .sg-beat.is-entering.is-in { transition: none; transform: none; box-shadow: none; }
+  .sg-pill.is-shake { transform: none; }
   .sg-story.is-building .sg-sec,
   .sg-story.is-building .sg-guard,
   .sg-story.is-building .sg-card__cta { opacity: 1; transform: none; }
