@@ -55,7 +55,6 @@
         root.classList.remove('sg-snap');
         formCard.scrollIntoView(true);
         root.style.scrollBehavior = prev;
-        if (document.querySelector('.sg-story.is-live')) root.classList.add('sg-snap');
         return;
       }
       setTimeout(poll, 100);
@@ -200,6 +199,7 @@
     snap3: 0.868
   };
   var SNAP_P = [T.snap1, T.snap2, T.snap3];
+  var SNAP_COUNT = 5;
   var CALL_SPAN = 0.072;
 
   story.classList.add('is-live');
@@ -1284,14 +1284,39 @@
   function restoreSnap() {
     if (navLock) return;
     snapPaused = false;
-    if (story.classList.contains('is-live') && snaps.length) {
-      document.documentElement.classList.add('sg-snap');
-    }
+    applySnapClass();
   }
 
   function restoreSnapSoon(ms) {
     clearTimeout(snapTimer);
     snapTimer = setTimeout(restoreSnap, ms);
+  }
+
+  function formReleaseEl() {
+    return document.getElementById('test-lead-form');
+  }
+
+  function releaseY() {
+    var form = formReleaseEl();
+    if (!form) return Math.max(0, Math.round(trackTop() - stickyTop() + trackRange()));
+    return Math.max(0, Math.round(anchorY(form)));
+  }
+
+  function snapTargetY(k) {
+    if (k <= 0) return 0;
+    if (k >= 4) return releaseY();
+    return stepScrollY(k - 1);
+  }
+
+  function snapShouldBeOn() {
+    if (reduce) return false;
+    if (snapPaused || navLock) return false;
+    if (!story.classList.contains('is-live') || !snaps.length || !track || !stage) return false;
+    return window.pageYOffset < releaseY() - 20;
+  }
+
+  function applySnapClass() {
+    document.documentElement.classList.toggle('sg-snap', snapShouldBeOn());
   }
 
   function syncSnaps() {
@@ -1302,20 +1327,20 @@
       document.documentElement.classList.remove('sg-snap');
       return;
     }
-    while (snaps.length < count) {
+    while (snaps.length < SNAP_COUNT) {
       var el = document.createElement('div');
       el.className = 'sg-snap';
       el.setAttribute('aria-hidden', 'true');
       track.appendChild(el);
       snaps.push(el);
     }
-    var pinTop = stickyTop();
     var padTop = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-    var len = trackRange();
     for (var k = 0; k < snaps.length; k++) {
-      snaps[k].style.top = (len * SNAP_P[k] - pinTop + padTop).toFixed(1) + 'px';
+      var margin = parseFloat(getComputedStyle(snaps[k]).scrollMarginTop) || 0;
+      // landing scrollY = trackTop + top + margin - padTop; place so that equals snapTargetY(k)
+      snaps[k].style.top = (snapTargetY(k) - trackTop() - margin + padTop).toFixed(1) + 'px';
     }
-    if (!snapPaused) document.documentElement.classList.add('sg-snap');
+    applySnapClass();
   }
 
   function stickyTop() {
@@ -1361,6 +1386,7 @@
   }
 
   function syncFromScroll() {
+    applySnapClass();
     if (hashParked && !visitorMoved) {
       paintScrub(scrubProgress());
       return;

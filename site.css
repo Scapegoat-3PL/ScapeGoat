@@ -372,12 +372,15 @@ details.faq-item > div { padding-top: 10px; }
 .sg-story.is-scrub.is-building .sg-guard.is-in,
 .sg-story.is-scrub.is-building .sg-card__cta.is-in { transition: none; }
 
-/* Scroll brakes (site.js adds html.sg-snap and the .sg-snap anchors only while the pinned walkthrough is live).
-   proximity leaves normal scrolling alone outside the walkthrough; scroll-snap-stop: always keeps a fast fling
-   from skipping past the next beat. */
-html.sg-snap { scroll-snap-type: y proximity; }
+/* Scroll brakes (site.js adds html.sg-snap and the .sg-snap anchors while the walkthrough is live
+   and scrollY is still above the form release). y mandatory is required on a long phone track:
+   proximity does not brake a touch fling, so a swipe would skip the settled steps.
+   scroll-snap-stop: always hard-stops that fling at each .sg-snap. site.js drops html.sg-snap
+   at the form so the rest of the page scrolls freely. */
+html.sg-snap { scroll-snap-type: y mandatory; }
 .sg-story .sg-snap {
   position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none;
+  scroll-margin-top: 0;
   scroll-snap-align: start; scroll-snap-stop: always;
 }
 .sg-story.is-live .sg-story__stage {
