@@ -106,367 +106,730 @@
 })();
 
 
-/* Homepage scroll story: pinned stage swaps beats on scroll progress; pills jump between beats.
+/* Homepage 3-step story: tabs swap Submission, Brief, and Rate Card.
    Only runs where .sg-story exists (index.html). Without JS the beats stack in normal flow. */
 (function () {
   var story = document.querySelector('.sg-story');
-  if (!story || !('IntersectionObserver' in window)) return;
-  var track = story.querySelector('.sg-story__track');
-  var stage = story.querySelector('.sg-story__stage');
-  var beats = story.querySelectorAll('.sg-beat');
+  if (!story) return;
+
   var pills = story.querySelectorAll('.sg-pill');
   var captions = story.querySelectorAll('.sg-caption');
+  var beats = story.querySelectorAll('.sg-beat');
   var screen = story.querySelector('.sg-screen');
-  var count = beats.length;
-  var current = -1;
-  var ticking = false;
-  var inView = false;
+  var marks = story.querySelector('.sg-marks');
+  var leadCallout = story.querySelector('.sg-callout--lead');
+  var leadArrow = story.querySelector('.sg-arrow--lead');
+  var revCallout = story.querySelector('.sg-callout--rev');
+  var revArrow = story.querySelector('.sg-arrow--rev');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-
-  // ---- Desktop layout (>= 861px wide and >= 600px tall; the same query the stylesheet uses) ----
-  // Cards are scaled to the window with CSS zoom: steps 1 and 2 fit the pinned stage; step 3 is a long
-  // single-column rate sheet that is scaled by width only and scrolls with the page inside the stage.
-  var deskMQ = window.matchMedia('(min-width: 861px) and (min-height: 600px)');
-  var wideMQ = window.matchMedia('(min-width: 1200px) and (min-height: 600px)');
-  var colsMQ = window.matchMedia('(min-width: 1024px) and (min-height: 600px)');
-  var bigMQ = window.matchMedia('(min-width: 1600px) and (min-height: 700px)'); // large screens: step 1 inbox also fits the stage height
-  var deskOn = false;
-  var extra = 0;          // extra track height (px) used to scroll cards that are taller than the stage
-  var over = [0, 0, 0];   // per step: how far (px) the card runs past the stage; it scrolls with the page
-  var kz = [1, 1, 1];     // per step: zoom applied to the card
-  var lastOff = [-1, -1, -1];
-
-  function clamp(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
-
-  function clearDesk() {
-    deskOn = false; extra = 0; over = [0, 0, 0]; lastOff = [-1, -1, -1];
-    story.classList.remove('is-long', 'is-fade');
-    var railEl = story.querySelector('.sg-story__rail'); if (railEl) railEl.style.height = '';
-    beats.forEach(function (b) { b.classList.remove('is-over'); });
-    ['--sg-row', '--sg-kr', '--sg-kp', '--sg-extra', '--sg-ft', '--sg-fb'].forEach(function (n) { story.style.removeProperty(n); });
-    story.querySelectorAll('.sg-fit').forEach(function (el) { el.style.zoom = ''; el.style.width = ''; el.style.transform = ''; el.style.marginBottom = ''; });
-    stage.style.paddingTop = ''; stage.style.paddingBottom = '';
-  }
-
-    // Two-column desktop (>= 1024px wide): every card has the same visual width, set by the right column.
-  function fitDeskCols() {
-    deskOn = true;
-    var fits = story.querySelectorAll('.sg-fit');
-    var rail = story.querySelector('.sg-story__rail');
-    story.style.setProperty('--sg-extra', '0px');
-    stage.style.paddingTop = ''; stage.style.paddingBottom = '';
-    rail.style.height = '';
-    fits.forEach(function (el, i) { el.style.zoom = '1'; el.style.transform = ''; el.style.marginBottom = ''; el.style.width = (i === 0 ? 640 : 560) + 'px'; });
-    var h = [];
-    fits.forEach(function (el, i) { h[i] = el.offsetHeight; });
-    var target = Math.min(680, screen.clientWidth - 16);
-    var kk0 = [target / 640, target / 560, target / 560];
-    if (bigMQ.matches && h[0] > 0) kk0[0] = Math.min(kk0[0], (screen.clientHeight - 12) / h[0]);
-    fits.forEach(function (el, i) { el.style.zoom = kk0[i].toFixed(4); });
-    kz = kk0;
-    // A card taller than the stage (the long rate sheet, sometimes the brief) scrolls with the page.
-    var screenH = screen.clientHeight;
-    extra = 0;
-    for (var i = 0; i < 3; i++) { over[i] = Math.max(0, Math.ceil(h[i] * kz[i] - screenH)); extra += over[i]; }
-    story.style.setProperty('--sg-extra', extra + 'px');
-    story.classList.toggle('is-long', extra > 0);
-    beats.forEach(function (b, n) { b.classList.toggle('is-over', over[n] > 0); });
-    lastOff = [-1, -1, -1];
-    return true;
-  }
-
-  // 861 to 1023px wide: heading band above the card.
-  function fitDesk() {
-    deskOn = true;
-    var fits = story.querySelectorAll('.sg-fit');
-    var rail = story.querySelector('.sg-story__rail');
-    var wide = wideMQ.matches;
-    var base = wide ? [640, 560, 640] : [560, 560, 560];
-    var vw = document.documentElement.clientWidth;
-    story.style.setProperty('--sg-extra', '0px');
-    fits.forEach(function (el, i) { el.style.zoom = '1'; el.style.transform = ''; el.style.marginBottom = ''; el.style.width = base[i] + 'px'; });
-    var h = [];
-    fits.forEach(function (el, i) { h[i] = el.offsetHeight; });
-    stage.style.paddingTop = ''; stage.style.paddingBottom = '';
-    var cs = getComputedStyle(stage);
-    var innerH = stage.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
-    // Large screens: the walkthrough stops growing (about the size it has at 1536px wide) and stays centred.
-    var MAXW = 1600, MAXH = 1250;
-    if (innerH > MAXH) {
-      var padV = Math.floor((innerH - MAXH) / 2);
-      stage.style.paddingTop = (parseFloat(cs.paddingTop) + padV) + 'px';
-      stage.style.paddingBottom = (parseFloat(cs.paddingBottom) + padV) + 'px';
-      innerH = MAXH;
-    }
-    var vwc = Math.min(vw, MAXW);
-    var row = Math.min(vw - 48, MAXW - 48);
-    var SHADOW = 16;
-
-    // Heading, pills and caption sit in a band above the card and scale with the window.
-    var kr = clamp(Math.min(vwc / 820, innerH / 380), 1.2, 2.3);
-    story.style.setProperty('--sg-row', row + 'px');
-    story.style.setProperty('--sg-kr', kr.toFixed(3));
-    story.style.setProperty('--sg-kp', Math.min(kr, 1.6).toFixed(3));
-    rail.style.height = '';
-    var capEls = story.querySelectorAll('.sg-caption');
-    var band = rail.offsetHeight;
-    capEls.forEach(function (c) {
-      var was = c.className;
-      capEls.forEach(function (o) { o.style.display = 'none'; });
-      c.style.display = 'block';
-      band = Math.max(band, rail.offsetHeight);
-      capEls.forEach(function (o) { o.style.display = ''; });
-      c.className = was;
-    });
-    rail.style.height = band + 'px';
-    var area = innerH - band - 18 * kr;
-
-    // Card zoom: the window width sets the target; the inbox is short, so it grows to fill the width and height.
-    var t = clamp(vwc / 850, 1.45, 2.4);
-    var kk = [
-      Math.min(2.2, (row - SHADOW) / base[0], area / h[0]),
-      Math.min((row - SHADOW) / base[1], Math.max(t, Math.min(area / h[1], 2.8))),
-      Math.min((row - SHADOW) / base[2], t)
-    ];
-    kk[0] = Math.max(kk[0], Math.min(t, (row - SHADOW) / base[0]));
-    fits.forEach(function (el, i) { el.style.zoom = kk[i].toFixed(4); });
-    kz = kk;
-
-    // A card taller than the stage (the long rate sheet, and usually the brief) scrolls with the page:
-    // each one adds the part below the fold to the track.
-    var screenH = screen.clientHeight;
-    extra = 0;
-    for (var i = 0; i < 3; i++) { over[i] = Math.max(0, Math.ceil(h[i] * kz[i] - screenH)); extra += over[i]; }
-    story.style.setProperty('--sg-extra', extra + 'px');
-    story.classList.toggle('is-long', extra > 0);
-    beats.forEach(function (b, k) { b.classList.toggle('is-over', over[k] > 0); });
-    lastOff = [-1, -1, -1];
-    return true;
-  }
-
-  // Slice lengths on desktop: every step gets one run, plus the distance its card scrolls (if it is taller than the stage).
-  function deskRun() { return (range() - extra) / count; }
-  function deskStart(i) { var run = deskRun(), st = 0; for (var k = 0; k < i; k++) st += run + over[k]; return st; }
-
-  function deskUpdate(y) {
-    var run = deskRun(), st = 0, i = 0;
-    for (var k = 0; k < count; k++) {
-      if (y >= st + run + over[k] && k < count - 1) { st += run + over[k]; i = k + 1; } else { i = k; break; }
-    }
-    setBeat(i);
-    var fit = beats[i].querySelector('.sg-fit');
-    var off = over[i] > 0 ? Math.round(clamp(y - st - run * 0.25, 0, over[i])) : 0;
-    if (off !== lastOff[i]) {
-      lastOff[i] = off;
-      fit.style.transform = off ? 'translateY(' + (-off / kz[i]).toFixed(2) + 'px)' : '';
-      story.style.setProperty('--sg-ft', Math.min(off, 28) + 'px');
-      story.style.setProperty('--sg-fb', Math.min(over[i] - off, 28) + 'px');
-    }
-    story.classList.toggle('is-fade', over[i] > 0);
-  }
+  var deskMQ = window.matchMedia('(min-width: 1024px)');
+  var count = beats.length;
+  var current = 0;
+  var played = [false, false, false];
+  var state = ['unseen', 'unseen', 'unseen'];
+  var timers = [];
+  var ioTimer = 0;
+  var step1Obs = null;
+  var loadAt = Date.now();
+  var fitWidth = 0;
+  var fitHeight = 0;
+  var framing = false;
+  var frameGen = 0;
+  var pendingPlay = false;
+  var frameCleanup = null;
+  var step1Queued = false;
 
   story.classList.add('is-live');
 
-  // Scroll brakes: one invisible snap anchor per beat, placed so the snapped scroll position is the middle
-  // of that beat's slice of the track (the same spot the 1 / 2 / 3 pills scroll to). Only present in live mode.
-  var snaps = [];
-  function syncSnaps() {
-    var live = story.classList.contains('is-live');
-    if (!live) {
-      snaps.forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
-      snaps = [];
-      document.documentElement.classList.remove('sg-snap');
-      return;
-    }
-    while (snaps.length < count) {
-      var el = document.createElement('div');
-      el.className = 'sg-snap';
-      el.setAttribute('aria-hidden', 'true');
-      track.appendChild(el);
-      snaps.push(el);
-    }
-    var stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
-    var padTop = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-    var len = range();
-    for (var k = 0; k < snaps.length; k++) {
-      // snap target y = anchor doc top + scroll-margin-top - scroll-padding-top; we want trackTop - stickyTop + len * mid
-      snaps[k].style.top = (len * ((k + 0.5) / count) - stickyTop + padTop).toFixed(1) + 'px';
-    }
-    document.documentElement.classList.add('sg-snap');
+  function later(fn, ms) {
+    var id = setTimeout(function () {
+      timers = timers.filter(function (t) { return t !== id; });
+      fn();
+    }, ms);
+    timers.push(id);
+    return id;
+  }
+  function clearTimers() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    if (ioTimer) { clearTimeout(ioTimer); ioTimer = 0; }
   }
 
-  function setBeat(i) {
-    if (i === current) return;
-    current = i;
-    for (var k = 0; k < count; k++) {
-      var on = k === i;
-      beats[k].classList.toggle('is-active', on);
-      beats[k].setAttribute('aria-hidden', on ? 'false' : 'true');
-      if (pills[k]) { pills[k].classList.toggle('is-active', on); pills[k].setAttribute('aria-pressed', on ? 'true' : 'false'); }
-      if (captions[k]) captions[k].classList.toggle('is-active', on);
-    }
-    story.setAttribute('data-beat', String(i));
+  function visualHeight(el) {
+    if (!el) return 0;
+    return el.getBoundingClientRect().height;
   }
 
-  // Scale each artifact down (never up) so it fits the pinned screen. If a viewport is too short to
-  // pin legibly, drop back to the stacked layout instead of shrinking text too far.
-  var MIN_SCALE = 0.7;
-  function fit() {
-    story.classList.add('is-live');
-    if (deskMQ.matches) {
-      if (colsMQ.matches ? fitDeskCols() : fitDesk()) { story.classList.remove('is-stacked'); syncSnaps(); return; }
-      story.classList.remove('is-live'); story.classList.add('is-stacked'); syncSnaps(); return;
+  function clearCardScale() {
+    story.querySelectorAll('.sg-fit, .sg-brief, .sg-card').forEach(function (el) {
+      el.style.transform = '';
+      el.style.marginBottom = '';
+      el.style.zoom = '';
+      el.style.width = '';
+    });
+  }
+
+  function stableViewport() {
+    var w = window.innerWidth || 390;
+    var h = window.innerHeight || 844;
+    if (!fitHeight || w !== fitWidth) {
+      fitWidth = w;
+      fitHeight = h;
     }
-    if (deskOn) clearDesk();
-    var fits = story.querySelectorAll('.sg-fit');
-    fits.forEach(function (el) { el.style.transform = ''; el.style.marginBottom = ''; });
-    var avail = screen.clientHeight - 16;
-    var worst = 1;
-    fits.forEach(function (el) { if (avail > 0) worst = Math.min(worst, avail / el.offsetHeight); });
-    if (worst < MIN_SCALE) { story.classList.remove('is-live'); story.classList.add('is-stacked'); syncSnaps(); return; }
-    story.classList.remove('is-stacked');
-    fits.forEach(function (el) {
+    return { w: fitWidth, h: fitHeight };
+  }
+
+  function maxRailHeight() {
+    var rail = story.querySelector('.sg-story__rail');
+    var capBox = story.querySelector('.sg-captions');
+    if (!rail || !capBox) return 180;
+    var maxCap = 0;
+    captions.forEach(function (cap) {
+      var prevDisplay = cap.style.display;
+      var prevPos = cap.style.position;
+      var prevVis = cap.style.visibility;
+      var prevW = cap.style.width;
+      cap.style.display = 'block';
+      cap.style.position = 'absolute';
+      cap.style.visibility = 'hidden';
+      cap.style.width = capBox.clientWidth + 'px';
+      maxCap = Math.max(maxCap, cap.offsetHeight);
+      cap.style.display = prevDisplay;
+      cap.style.position = prevPos;
+      cap.style.visibility = prevVis;
+      cap.style.width = prevW;
+    });
+    return rail.offsetHeight - capBox.offsetHeight + maxCap;
+  }
+
+  function fitStoryCards() {
+    clearCardScale();
+    if (deskMQ.matches) return;
+    var view = stableViewport();
+    var headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 68;
+    var storyPad = parseFloat(getComputedStyle(story).paddingTop) || 28;
+    var railH = maxRailHeight();
+    var gap = 24;
+    var cardTop = headerH + storyPad + railH + gap;
+    var availH = Math.max(220, view.h - cardTop - 8);
+    var availW = Math.max(220, (screen ? screen.clientWidth : 360) - 32);
+    story.querySelectorAll('.sg-beat[data-beat="1"] .sg-brief, .sg-beat[data-beat="2"] .sg-card').forEach(function (el) {
       var h = el.offsetHeight;
-      var s = h > avail ? avail / h : 1;
-      if (s < 1) {
+      var w = el.offsetWidth;
+      if (!h || !w) return;
+      var s = Math.min(1, availW / w);
+      if (h * s > availH) s = Math.max(availH / h, Math.min(s, 0.92));
+      if (s < 0.7) s = 0.7;
+      if (s > 1) s = 1;
+      if (s < 0.999) {
         el.style.transform = 'scale(' + s.toFixed(3) + ')';
         el.style.marginBottom = (-h * (1 - s)).toFixed(1) + 'px';
       }
     });
-    syncSnaps();
   }
 
-  function range() {
-    return Math.max(track.offsetHeight - stage.offsetHeight, 1);
+  function lockHeight() {
+    if (!screen) return;
+    fitStoryCards();
+    var active = beats[current];
+    var pad = parseFloat(getComputedStyle(screen).paddingTop) || 0;
+    var h = active ? visualHeight(active) : 0;
+    screen.style.minHeight = (h + pad) + 'px';
+    story.style.minHeight = '';
+    var capBox = story.querySelector('.sg-captions');
+    if (capBox) capBox.style.minHeight = '';
   }
 
-  function trackTop() {
-    return track.getBoundingClientRect().top + window.pageYOffset;
+  function hideMarks() {
+    [leadCallout, revCallout].forEach(function (el) { if (el) el.classList.remove('is-on'); });
+    [leadArrow, revArrow].forEach(function (el) {
+      if (!el) return;
+      el.classList.remove('is-on', 'is-draw');
+    });
   }
 
-  function update() {
-    ticking = false;
-    if (navLock) return;
-    if (!story.classList.contains('is-live')) { updateStacked(); return; }
-    var stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
-    if (deskOn) {
-      deskUpdate(clamp(window.pageYOffset + stickyTop - trackTop(), 0, range() - 0.01));
-      return;
-    }
-    var p = (window.pageYOffset + stickyTop - trackTop()) / range();
-    p = Math.min(Math.max(p, 0), 0.9999);
-    setBeat(Math.floor(p * count));
+  function relBox(el) {
+    var a = el.getBoundingClientRect();
+    var b = marks.getBoundingClientRect();
+    return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height, cx: a.left - b.left + a.width / 2, cy: a.top - b.top + a.height / 2 };
   }
 
-  // Stacked mode: the last beat whose top has passed the upper part of the viewport is the active one.
-  function updateStacked() {
-    if (navLock) return;
-    var mid = window.innerHeight * 0.6;
-    var pick = 0;
-    for (var k = 0; k < count; k++) { if (beats[k].getBoundingClientRect().top <= mid) pick = k; }
-    setBeat(pick);
-  }
-
-  function onScroll() {
-    if (navLock || !inView || ticking) return;
-    if (!story.classList.contains('is-live')) { ticking = true; window.requestAnimationFrame(function () { ticking = false; updateStacked(); }); return; }
-    ticking = true;
-    window.requestAnimationFrame(update);
-  }
-
-  // Jump to a beat: scroll the page to the middle of that beat's slice of the track.
-  // Pill navigation must not fight scroll snapping: WebKit (iOS / macOS Safari) can cancel or snap back a
-  // programmatic smooth scroll while html.sg-snap is active, and the scroll-driven update() would repaint
-  // intermediate beats on the way. So while a jump runs, scroll-driven updates are locked and (in live mode)
-  // snapping and smooth scrolling are switched off; both are restored once the jump lands.
-  var navLock = false;
-  var navTarget = -1;
-  var navTimer = 0;
-  var navY = 0;
-  var rootStyle = document.documentElement.style;
-
-  function endNav() {
-    if (!navLock) return;
-    clearTimeout(navTimer);
-    window.removeEventListener('scrollend', onNavScrollEnd);
-    rootStyle.scrollBehavior = 'auto';
-    if (Math.abs(window.pageYOffset - navY) > 2) window.scrollTo({ top: navY, behavior: 'auto' });
-    rootStyle.scrollBehavior = '';
-    if (story.classList.contains('is-live')) document.documentElement.classList.add('sg-snap');
-    navLock = false;
-    if (navTarget >= 0) setBeat(navTarget);
-    navTarget = -1;
-  }
-
-  function onNavScrollEnd() {
-    // Ignore the end of any earlier momentum scroll; finish once the jump has landed.
-    if (Math.abs(window.pageYOffset - navY) <= 2) endNav();
-  }
-
-  function beginNav(i, y, wait) {
-    clearTimeout(navTimer);
-    navLock = true;
-    navTarget = i;
-    navY = Math.max(Math.round(y), 0);
-    window.removeEventListener('scrollend', onNavScrollEnd);
-    window.addEventListener('scrollend', onNavScrollEnd);
-    navTimer = setTimeout(endNav, wait);
-  }
-
-  function goTo(i, smooth) {
-    if (isNaN(i) || i < 0 || i >= count) return;
-    var y;
-    if (!story.classList.contains('is-live')) {
-      // Stacked mode: place the beat just under the sticky header and the sticky step rail.
-      var header = document.querySelector('.site-header');
-      var rail = story.querySelector('.sg-story__rail');
-      var headerH = header ? header.getBoundingClientRect().height : 0;
-      var railH = rail ? rail.getBoundingClientRect().height : 0;
-      y = beats[i].getBoundingClientRect().top + window.pageYOffset - headerH - railH - 12;
-      beginNav(i, y, smooth && !reduce ? 900 : 150);
-      setBeat(i);
-      window.scrollTo({ top: navY, behavior: smooth && !reduce ? 'smooth' : 'auto' });
-      return;
-    }
-    // Live mode: the card swap is animated in place by setBeat, so move the track instantly.
-    var stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
-    if (deskOn) {
-      // Desktop: the middle of a step; a card that scrolls lands with its top showing.
-      y = trackTop() - stickyTop + deskStart(i) + deskRun() * (over[i] > 0 ? 0.12 : 0.5);
+  function drawArrow(svg, d, x2, y2) {
+    if (!svg) return;
+    var line = svg.querySelector('.sg-arrow__line');
+    var head = svg.querySelector('.sg-arrow__head');
+    line.setAttribute('d', d);
+    var pathLen = 240;
+    try { pathLen = line.getTotalLength(); } catch (e) {}
+    var tip = { x: x2, y: y2 };
+    var prev = { x: x2 - 16, y: y2 };
+    try {
+      tip = line.getPointAtLength(pathLen);
+      prev = line.getPointAtLength(Math.max(0, pathLen - 10));
+    } catch (e2) {}
+    var ang = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+    var len = deskMQ.matches ? 16 : 14;
+    var a1 = ang + 2.55;
+    var a2 = ang - 2.55;
+    head.setAttribute('d',
+      'M' + (tip.x + Math.cos(a1) * len).toFixed(1) + ' ' + (tip.y + Math.sin(a1) * len).toFixed(1) +
+      ' L' + tip.x.toFixed(1) + ' ' + tip.y.toFixed(1) +
+      ' L' + (tip.x + Math.cos(a2) * len).toFixed(1) + ' ' + (tip.y + Math.sin(a2) * len).toFixed(1)
+    );
+    if (svg.classList.contains('is-draw') && !reduce) {
+      line.style.strokeDasharray = String(pathLen);
+      line.style.strokeDashoffset = String(pathLen);
+      line.style.setProperty('--sg-len', String(pathLen));
     } else {
-      y = trackTop() - stickyTop + range() * ((i + 0.5) / count);
+      line.style.strokeDasharray = 'none';
+      line.style.strokeDashoffset = '0';
+      line.style.removeProperty('--sg-len');
     }
-    beginNav(i, y, 160);
-    document.documentElement.classList.remove('sg-snap');
-    rootStyle.scrollBehavior = 'auto';
-    setBeat(i);
-    window.scrollTo({ top: navY, behavior: 'auto' });
+    svg.setAttribute('viewBox', '0 0 ' + Math.max(marks.clientWidth, 1) + ' ' + Math.max(marks.clientHeight, 1));
+    svg.style.left = '0';
+    svg.style.top = '0';
+    svg.style.width = '100%';
+    svg.style.height = '100%';
   }
-  window.sgStoryGoTo = goTo;
+
+  function n(v) { return v.toFixed(1); }
+
+  function placeLeadMarks() {
+    var row = story.querySelector('.sg-mail--new');
+    var search = story.querySelector('.sg-inbox__search');
+    var tabs = story.querySelector('.sg-inbox__tabs');
+    if (!row || !leadCallout || !marks) return;
+    var desk = deskMQ.matches;
+    var badge = story.querySelector('.sg-mail--new .sg-badge') || row;
+    var b = relBox(badge);
+    leadCallout.classList.add('is-on');
+    if (desk && search) {
+      var s = relBox(search);
+      var range = story.querySelector('.sg-inbox__range');
+      var promo = story.querySelector('.sg-inbox__tab--promo');
+      var pillW = leadCallout.offsetWidth || 210;
+      var pillH = leadCallout.offsetHeight || 34;
+      var left = Math.min(s.x + s.w - pillW - 36, Math.max(s.x + 168, s.x + s.w * 0.46));
+      leadCallout.style.left = left + 'px';
+      leadCallout.style.top = (s.y + (s.h - pillH) / 2 - 1) + 'px';
+      var pill = relBox(leadCallout);
+      var x1 = pill.x + pill.w * 0.58;
+      var y1 = pill.y + pill.h - 2;
+      var x2 = b.x + b.w + 12;
+      var y2 = b.cy;
+      var rangeBox = range ? relBox(range) : null;
+      var promoBox = promo ? relBox(promo) : null;
+      var tabsBox = story.querySelector('.sg-inbox__tabs') ? relBox(story.querySelector('.sg-inbox__tabs')) : null;
+      var dropX = rangeBox && promoBox
+        ? (promoBox.x + promoBox.w + Math.max(12, (rangeBox.x - (promoBox.x + promoBox.w)) * 0.42))
+        : (rangeBox ? rangeBox.x - 40 : s.x + s.w - 56);
+      if (rangeBox) dropX = Math.min(dropX, rangeBox.x - 22);
+      dropX = Math.max(dropX, promoBox ? promoBox.x + promoBox.w + 10 : dropX);
+      var below = tabsBox ? (tabsBox.y + tabsBox.h + 6) : (y2 - 16);
+      var d = 'M' + n(x1) + ' ' + n(y1) +
+        ' C' + n(x1 + 18) + ' ' + n(y1 + 28) + ', ' + n(dropX + 8) + ' ' + n(y1 + 52) + ', ' + n(dropX) + ' ' + n(below) +
+        ' C' + n(dropX - 8) + ' ' + n(below + 18) + ', ' + n(x2 + 42) + ' ' + n(y2 - 8) + ', ' + n(x2) + ' ' + n(y2);
+      drawArrow(leadArrow, d, x2, y2);
+    } else {
+      var t = tabs ? relBox(tabs) : relBox(row);
+      var leadW = leadCallout.offsetWidth || 168;
+      var inbox = story.querySelector('.sg-inbox');
+      var inboxBox = inbox ? relBox(inbox) : t;
+      leadCallout.style.left = Math.max(8, Math.min(inboxBox.x + inboxBox.w - leadW - 14, marks.clientWidth - leadW - 8)) + 'px';
+      leadCallout.style.top = (t.y + (t.h - (leadCallout.offsetHeight || 22)) / 2) + 'px';
+      var pillM = relBox(leadCallout);
+      var sx = pillM.x + pillM.w - 10;
+      var sy = pillM.y + pillM.h - 1;
+      var ex = b.x + b.w + 10;
+      var ey = b.cy;
+      var dM = 'M' + n(sx) + ' ' + n(sy) +
+        ' C' + n(sx + 12) + ' ' + n(sy + 12) + ', ' + n(sx + 2) + ' ' + n(sy + 18) + ', ' + n(sx - 20) + ' ' + n(sy + 16) +
+        ' C' + n(sx - 52) + ' ' + n(sy + 14) + ', ' + n(ex + 78) + ' ' + n(ey - 18) + ', ' + n(ex + 42) + ' ' + n(ey - 10) +
+        ' C' + n(ex + 26) + ' ' + n(ey - 6) + ', ' + n(ex + 14) + ' ' + n(ey - 1) + ', ' + n(ex) + ' ' + n(ey);
+      drawArrow(leadArrow, dM, ex, ey);
+    }
+  }
+
+  function amountBox(el) {
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    var a = range.getBoundingClientRect();
+    var b = marks.getBoundingClientRect();
+    if (!a.width) return relBox(el);
+    return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height, cx: a.left - b.left + a.width / 2, cy: a.top - b.top + a.height / 2 };
+  }
+
+  function overlaps(a, b, pad) {
+    pad = pad || 0;
+    return !(a.r < b.x - pad || a.x > b.r + pad || a.b < b.y - pad || a.y > b.b + pad);
+  }
+
+  function placeRevMarks(key, label) {
+    var target = story.querySelector('[data-mark="' + key + '"]');
+    var brief = story.querySelector('.sg-brief');
+    if (!target || !brief || !revCallout) return;
+    revCallout.textContent = label;
+    revCallout.classList.add('is-on');
+    var amount = amountBox(target);
+    var card = relBox(brief);
+    var desk = deskMQ.matches;
+    var pillW = revCallout.offsetWidth;
+    var pillH = revCallout.offsetHeight;
+    var capEl = story.querySelector('.sg-caption.is-active');
+    var capBox = capEl ? relBox(capEl) : null;
+    var titleEl = story.querySelector('.sg-story__title');
+    var titleBox = titleEl ? relBox(titleEl) : null;
+    var tipX = amount.x - 5;
+    var tipY = amount.cy;
+    if (desk) {
+      var left = Math.max(4, card.x - 42 - pillW);
+      var floor = capBox ? (capBox.y + capBox.h + 22) : (card.y + 180);
+      var top;
+      var placedAbove = false;
+      var fromAbove = false;
+      if (key === 'total' && titleBox) {
+        var marksBox = marks.getBoundingClientRect();
+        var header = document.querySelector('.site-header');
+        var headerBottom = header ? header.getBoundingClientRect().bottom : 68;
+        var above = -pillH - 8;
+        var pillGuess = { x: left, y: above, r: left + pillW, b: above + pillH };
+        var hero = document.querySelector('.sg-top .btn');
+        var heroBox = hero ? hero.getBoundingClientRect() : null;
+        var heroRel = heroBox ? { x: heroBox.left - marksBox.left, y: heroBox.top - marksBox.top, r: heroBox.right - marksBox.left, b: heroBox.bottom - marksBox.top } : null;
+        var titleRel = { x: titleBox.x, y: titleBox.y, r: titleBox.x + titleBox.w, b: titleBox.y + titleBox.h };
+        var minTop = headerBottom + 6 - marksBox.top;
+        if (above < minTop) above = minTop;
+        pillGuess.y = above;
+        pillGuess.b = above + pillH;
+        var roomAbove = above + pillH <= titleBox.y - 6 && marksBox.top + above >= headerBottom + 4;
+        if (roomAbove && !overlaps(pillGuess, titleRel, 4) && !(heroRel && heroRel.b > headerBottom && overlaps(pillGuess, heroRel, 8))) {
+          top = above;
+          placedAbove = true;
+          fromAbove = true;
+        }
+      }
+      if (!placedAbove) {
+        left = Math.max(4, card.x - 42 - pillW);
+        if (key === 'total') top = floor;
+        else {
+          top = tipY - pillH / 2;
+          if (capBox && top < capBox.y + capBox.h + 12) top = capBox.y + capBox.h + 12;
+        }
+      }
+      revCallout.style.left = left + 'px';
+      revCallout.style.top = top + 'px';
+      var pill = relBox(revCallout);
+      var d;
+      if (key === 'total' && fromAbove) {
+        var sxT = pill.x + pill.w - 2;
+        var syT = pill.cy;
+        var tab = story.querySelector('.sg-pill[data-beat="2"]');
+        var tabRight = tab ? relBox(tab).x + relBox(tab).w + 10 : sxT + 24;
+        var sweepX = Math.max(sxT + 36, tabRight);
+        d = 'M' + n(sxT) + ' ' + n(syT) +
+          ' C' + n(sweepX) + ' ' + n(syT + 18) + ', ' + n(Math.max(sweepX, tipX - 78)) + ' ' + n(tipY - 42) + ', ' + n(tipX) + ' ' + n(tipY);
+      } else if (key === 'total') {
+        var sxB = pill.x + pill.w - 2;
+        var syB = pill.cy;
+        d = 'M' + n(sxB) + ' ' + n(syB) +
+          ' C' + n(sxB + 42) + ' ' + n(syB - 36) + ', ' + n(tipX - 64) + ' ' + n(tipY + 28) + ', ' + n(tipX) + ' ' + n(tipY);
+      } else {
+        var sx = pill.x + pill.w - 2;
+        var sy = pill.cy;
+        var bend = Math.max(28, Math.abs(sy - tipY) * 0.45);
+        d = 'M' + n(sx) + ' ' + n(sy) +
+          ' C' + n(sx + 36) + ' ' + n(sy + (tipY - sy) * 0.15) + ', ' + n(tipX - 52) + ' ' + n(tipY + (sy > tipY ? bend * 0.2 : -bend * 0.15)) + ', ' + n(tipX) + ' ' + n(tipY);
+      }
+      drawArrow(revArrow, d, tipX, tipY);
+    } else {
+      var capLeft = capBox ? capBox.x : 8;
+      var topM = capBox ? (capBox.y + capBox.h + 8) : (card.y - pillH - 8);
+      revCallout.style.left = Math.max(4, capLeft) + 'px';
+      revCallout.style.top = Math.max(2, topM) + 'px';
+      var placed = relBox(revCallout);
+      if (capBox && placed.y < capBox.y + capBox.h + 8) {
+        revCallout.style.top = (parseFloat(revCallout.style.top) + (capBox.y + capBox.h + 8 - placed.y)) + 'px';
+        placed = relBox(revCallout);
+      }
+      if (placed.y + placed.h + 8 > card.y) {
+        revCallout.style.top = (parseFloat(revCallout.style.top) - (placed.y + placed.h + 8 - card.y)) + 'px';
+      }
+      var pillM = relBox(revCallout);
+      var gutterX = Math.max(10, card.x - 14);
+      var startX = pillM.x + 16;
+      var startY = pillM.y + pillM.h - 1;
+      var gy = startY + Math.max(22, (tipY - startY) * 0.34);
+      var dM = 'M' + n(startX) + ' ' + n(startY) +
+        ' C' + n(startX - 16) + ' ' + n(startY + 10) + ', ' + n(gutterX) + ' ' + n(startY + 22) + ', ' + n(gutterX) + ' ' + n(gy) +
+        ' C' + n(gutterX - 1) + ' ' + n(gy + 28) + ', ' + n(gutterX) + ' ' + n(tipY - 16) + ', ' + n(gutterX + 6) + ' ' + n(tipY - 6) +
+        ' C' + n(gutterX + 14) + ' ' + n(tipY + 2) + ', ' + n(tipX - 16) + ' ' + n(tipY + 1) + ', ' + n(tipX) + ' ' + n(tipY);
+      drawArrow(revArrow, dM, tipX, tipY);
+    }
+  }
+
+  function showLeadMarks(animate) {
+    if (leadCallout) leadCallout.classList.add('is-on');
+    if (leadArrow) {
+      leadArrow.classList.add('is-on');
+      leadArrow.classList.toggle('is-draw', !!(animate && !reduce));
+    }
+    placeLeadMarks();
+  }
+
+  function showRevMarks(key, label, animate) {
+    if (revCallout) revCallout.classList.add('is-on');
+    if (revArrow) {
+      revArrow.classList.add('is-on');
+      revArrow.classList.toggle('is-draw', !!(animate && !reduce));
+    }
+    placeRevMarks(key, label);
+  }
+
+  function settleBeat(i) {
+    state[i] = 'settled';
+    played[i] = true;
+    story.classList.remove('is-how-pulse', 'is-blink', 'is-refresh', 'is-stamp');
+    story.classList.add('is-how', 'is-how-settled');
+    if (i === 0) {
+      story.classList.add('is-arrived');
+      if (current === 0) showLeadMarks(false);
+    }
+    if (i === 1) hideMarks();
+    if (i === 2) hideMarks();
+  }
+
+  function playStep1() {
+    if (played[0] || state[0] === 'playing' || step1Queued) return;
+    if (reduce) { settleBeat(0); return; }
+    step1Queued = true;
+    var wait = Math.max(0, 2500 - (Date.now() - loadAt));
+    later(function () {
+      step1Queued = false;
+      if (current !== 0 || played[0]) return;
+      state[0] = 'playing';
+      story.classList.add('is-how', 'is-how-pulse');
+      later(function () {
+        story.classList.remove('is-how-pulse');
+        story.classList.add('is-blink');
+        later(function () {
+          story.classList.remove('is-blink');
+          later(function () {
+            story.classList.add('is-refresh');
+            later(function () {
+              story.classList.remove('is-refresh');
+              story.classList.add('is-arrived');
+              later(function () {
+                showLeadMarks(true);
+                later(function () { settleBeat(0); }, 920);
+              }, 560);
+            }, 620);
+          }, 1000);
+        }, 800);
+      }, 2700);
+    }, wait);
+  }
+
+  function playStep2() {
+    if (played[1] || state[1] === 'playing') return;
+    if (reduce) { settleBeat(1); return; }
+    state[1] = 'playing';
+    var steps = [
+      ['total', 'Total Monthly Revenue'],
+      ['inbound', 'Inbound Revenue'],
+      ['storage', 'Storage Revenue'],
+      ['outbound', 'Outbound Revenue']
+    ];
+    function run(n) {
+      if (n >= steps.length) {
+        later(function () {
+          hideMarks();
+          settleBeat(1);
+        }, 700);
+        return;
+      }
+      hideMarks();
+      later(function () {
+        showRevMarks(steps[n][0], steps[n][1], true);
+        later(function () { run(n + 1); }, 1500);
+      }, 300);
+    }
+    later(function () { run(0); }, 420);
+  }
+
+  function playStep3() {
+    if (played[2] || state[2] === 'playing') return;
+    if (reduce) { settleBeat(2); return; }
+    state[2] = 'playing';
+    story.classList.add('is-stamp');
+    later(function () {
+      story.classList.remove('is-stamp');
+      settleBeat(2);
+    }, 900);
+  }
+
+  function playCurrent() {
+    if (current === 0) playStep1();
+    else if (current === 1) playStep2();
+    else playStep3();
+  }
+
+  function setBeat(i, opts) {
+    opts = opts || {};
+    if (i < 0 || i >= count) return;
+    var prev = current;
+    frameGen += 1;
+    framing = false;
+    pendingPlay = false;
+    if (frameCleanup) {
+      frameCleanup();
+      frameCleanup = null;
+    }
+    if (i !== prev) {
+      clearTimers();
+      if (prev === 0 && !played[0] && state[0] !== 'playing') {
+        step1Queued = false;
+        state[0] = 'unseen';
+        story.classList.remove('is-how-pulse', 'is-blink', 'is-refresh');
+        story.classList.add('is-how', 'is-how-settled');
+      } else if (state[prev] === 'playing') settleBeat(prev);
+      hideMarks();
+      beats.forEach(function (b) { b.classList.remove('is-leaving', 'is-entering'); });
+      story.classList.remove('is-sliding');
+      beats[prev].classList.remove('is-active', 'is-entering');
+      if (!reduce && !opts.instant) {
+        story.classList.add('is-sliding');
+        beats[prev].classList.add('is-leaving');
+        later(function () {
+          beats[prev].classList.remove('is-leaving');
+          story.classList.remove('is-sliding');
+        }, 400);
+      }
+    }
+    current = i;
+    if (i === 0 && i !== prev && !played[0] && !reduce) {
+      story.classList.remove('is-how', 'is-how-settled', 'is-how-pulse', 'is-blink', 'is-refresh');
+    } else if (i !== 0 && !played[0]) {
+      story.classList.add('is-how', 'is-how-settled');
+    }
+    for (var k = 0; k < count; k++) {
+      var on = k === i;
+      beats[k].classList.toggle('is-active', on);
+      beats[k].setAttribute('aria-hidden', on ? 'false' : 'true');
+      if (on) beats[k].removeAttribute('inert');
+      else beats[k].setAttribute('inert', '');
+      if (pills[k]) {
+        pills[k].classList.toggle('is-active', on);
+        pills[k].setAttribute('aria-selected', on ? 'true' : 'false');
+      }
+      if (captions[k]) captions[k].classList.toggle('is-active', on);
+    }
+    if (!reduce && !opts.instant && i !== prev) {
+      beats[i].classList.add('is-entering');
+      later(function () { beats[i].classList.remove('is-entering'); }, 400);
+    }
+    story.setAttribute('data-beat', String(i));
+    lockHeight();
+    if (opts.frame) frameThenStart(i);
+    else startStep(i);
+  }
+
+  function startStep(i) {
+    if (current !== i) return;
+    if (played[i] || reduce) settleBeat(i);
+    else if (i === 0) armStep1();
+    else playCurrent();
+  }
+
+  function headerOffset() {
+    var header = document.querySelector('.site-header');
+    return header ? header.getBoundingClientRect().height : 68;
+  }
+
+  function activeCardFits() {
+    var beat = beats[current];
+    if (!beat) return true;
+    var card = beat.querySelector('.sg-brief, .sg-card, .sg-inbox') || beat;
+    var r = card.getBoundingClientRect();
+    var topLimit = headerOffset() + 4;
+    return r.top >= topLimit && r.bottom <= (window.innerHeight || 0) - 4 && r.height > 0;
+  }
+
+  function frameThenStart(i) {
+    pendingPlay = true;
+    if (activeCardFits()) {
+      pendingPlay = false;
+      startStep(i);
+      return;
+    }
+    var title = story.querySelector('.sg-story__title') || story;
+    var target = Math.max(0, title.getBoundingClientRect().top + window.pageYOffset - headerOffset() - 8);
+    var gen = ++frameGen;
+    framing = true;
+    var stopped = false;
+    var raf = 0;
+    var root = document.documentElement;
+    var prevBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    function jump(y) {
+      window.scrollTo({ top: y, left: 0, behavior: 'auto' });
+    }
+    function cleanup() {
+      window.removeEventListener('wheel', onUser);
+      window.removeEventListener('touchmove', onUser);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onUser);
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      root.style.scrollBehavior = prevBehavior;
+    }
+    frameCleanup = cleanup;
+    function finish() {
+      if (gen !== frameGen) return;
+      framing = false;
+      pendingPlay = false;
+      cleanup();
+      frameCleanup = null;
+      if (current === i) {
+        if (current === 0 && played[0]) placeLeadMarks();
+        startStep(i);
+      }
+    }
+    function onUser() {
+      if (stopped || gen !== frameGen) return;
+      stopped = true;
+      jump(window.pageYOffset);
+      finish();
+    }
+    function onKey(e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'Home' || e.key === 'End' || e.key === ' ') onUser();
+    }
+    window.addEventListener('wheel', onUser, { passive: true });
+    window.addEventListener('touchmove', onUser, { passive: true });
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onUser, { passive: true });
+    if (reduce) {
+      jump(target);
+      finish();
+      return;
+    }
+    var start = window.pageYOffset;
+    var dist = target - start;
+    var dur = Math.min(640, Math.max(280, Math.abs(dist) * 0.55));
+    var t0 = performance.now();
+    (function step(now) {
+      if (stopped || gen !== frameGen) return;
+      var t = Math.min(1, (now - t0) / dur);
+      var eased = 1 - Math.pow(1 - t, 3);
+      jump(start + dist * eased);
+      if (t < 1) raf = requestAnimationFrame(step);
+      else finish();
+    })(t0);
+  }
+
+  function visibleRatio(el) {
+    var r = el.getBoundingClientRect();
+    var vh = window.innerHeight || 1;
+    var top = Math.max(r.top, 0);
+    var bot = Math.min(r.bottom, vh);
+    return Math.max(0, bot - top) / Math.max(r.height, 1);
+  }
+
+  function armStep1() {
+    if (played[0] || state[0] === 'playing' || step1Queued) return;
+    if (!('IntersectionObserver' in window)) { playStep1(); return; }
+    if (step1Obs) step1Obs.disconnect();
+    var obs = new IntersectionObserver(function (entries) {
+      var hit = entries[0] && entries[0].intersectionRatio >= 0.37;
+      if (hit) {
+        if (!ioTimer) {
+          ioTimer = setTimeout(function () {
+            ioTimer = 0;
+            if (current === 0 && !played[0]) playStep1();
+          }, 280);
+        }
+      } else if (ioTimer) {
+        clearTimeout(ioTimer);
+        ioTimer = 0;
+      }
+    }, { threshold: [0, 0.2, 0.37, 0.5, 0.75] });
+    obs.observe(story);
+    step1Obs = obs;
+  }
+
+  function fastFinishIfNeeded() {
+    if (framing || pendingPlay) return;
+    if (state[current] !== 'playing') return;
+    if (visibleRatio(screen) < 0.18 || visibleRatio(story) < 0.12) {
+      clearTimers();
+      settleBeat(current);
+    }
+  }
 
   pills.forEach(function (pill) {
-    pill.addEventListener('click', function () { goTo(parseInt(pill.getAttribute('data-beat'), 10), true); });
+    pill.addEventListener('click', function () {
+      setBeat(parseInt(pill.getAttribute('data-beat'), 10), { frame: true });
+    });
   });
   story.querySelectorAll('[data-goto]').forEach(function (btn) {
-    btn.addEventListener('click', function () { goTo(parseInt(btn.getAttribute('data-goto'), 10), true); });
+    btn.addEventListener('click', function () {
+      setBeat(parseInt(btn.getAttribute('data-goto'), 10), { frame: true });
+    });
   });
+  var recycle = story.querySelector('.sg-act--pass');
+  if (recycle) {
+    recycle.addEventListener('click', function () {
+      clearTimers();
+      beats.forEach(function (b) { b.classList.remove('is-leaving', 'is-entering'); });
+      story.classList.remove('is-sliding');
+      if (current !== 1) setBeat(1, { instant: true });
+      else settleBeat(1);
+      var note = document.getElementById('pass-opportunity');
+      if (!note) return;
+      var y = note.getBoundingClientRect().top + window.pageYOffset - headerOffset() - 12;
+      window.scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
+    });
+  }
 
-  new IntersectionObserver(function (entries) {
-    inView = entries[0].isIntersecting;
-    if (inView) update();
-  }).observe(track);
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', function () { fit(); update(); });
-  [deskMQ, wideMQ, colsMQ, bigMQ].forEach(function (mq) {
-    if (mq.addEventListener) mq.addEventListener('change', function () { fit(); update(); });
+  window.addEventListener('scroll', function () {
+    fastFinishIfNeeded();
+    if (deskMQ.matches && current === 1 && revCallout && revCallout.classList.contains('is-on') && revCallout.textContent === 'Total Monthly Revenue') {
+      if (revArrow) revArrow.classList.remove('is-draw');
+      placeRevMarks('total', 'Total Monthly Revenue');
+    }
+  }, { passive: true });
+  var lastFitWidth = window.innerWidth;
+  window.addEventListener('resize', function () {
+    if (!deskMQ.matches && window.innerWidth === lastFitWidth) return;
+    lastFitWidth = window.innerWidth;
+    fitWidth = 0;
+    fitHeight = 0;
+    refreshMarks();
   });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); update(); });
-  window.addEventListener('load', function () { fit(); update(); });
-  setBeat(0);
-  fit();
-  update();
+  function refreshMarks() {
+    if (screen) screen.style.paddingTop = '';
+    fitStoryCards();
+    lockHeight();
+    if (current === 0 && (played[0] || reduce)) {
+      if (leadArrow) leadArrow.classList.remove('is-draw');
+      placeLeadMarks();
+    }
+    if (current === 1 && revCallout && revCallout.classList.contains('is-on')) {
+      var label = revCallout.textContent;
+      var key = label.indexOf('Inbound') === 0 ? 'inbound' : label.indexOf('Storage') === 0 ? 'storage' : label.indexOf('Outbound') === 0 ? 'outbound' : 'total';
+      if (revArrow) revArrow.classList.remove('is-draw');
+      placeRevMarks(key, label);
+    }
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refreshMarks);
+  window.addEventListener('load', refreshMarks);
+
+  if (reduce) {
+    story.classList.add('is-how', 'is-how-settled', 'is-arrived');
+    played = [true, true, true];
+    state = ['settled', 'settled', 'settled'];
+  }
+  setBeat(0, { instant: true });
+  lockHeight();
 })();
 
 
