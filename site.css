@@ -354,6 +354,7 @@ details.faq-item > div { padding-top: 10px; }
   font-size: 15px; letter-spacing: 1.6px; color: var(--muted); margin: 0 0 11px;
 }
 .sg-story__live {
+  position: relative;
   width: 9px; height: 9px; border-radius: 50%; background: var(--orange);
   opacity: 0; transform: scale(0.6); flex: none;
 }
@@ -364,9 +365,16 @@ details.faq-item > div { padding-top: 10px; }
 .sg-story.is-how .sg-story__title { color: var(--ink); font-weight: 800; }
 .sg-story.is-how .sg-story__live { opacity: 1; transform: none; animation: sgLiveDot 1.1s ease-in-out infinite; }
 .sg-story.is-how .sg-story__title::after { transform: scaleX(1); transition: transform 0.45s ease; }
-.sg-story.is-how-pulse .sg-story__title { animation: sgHowPulse 0.55s ease-in-out 3; }
+.sg-story.is-how-pulse .sg-story__title { animation: sgHowPulse 0.9s ease-in-out 3; }
+.sg-story.is-how-pulse .sg-story__live::after {
+  content: ""; position: absolute; inset: -4px; border: 2px solid #FF4B01; border-radius: 50%;
+  animation: sgLiveRing 0.9s ease-out 3;
+}
+.sg-story.is-arrived .sg-story__live { animation: none; opacity: 1; transform: none; }
+.sg-story.is-arrived .sg-story__live::after { content: none; animation: none; }
 @keyframes sgLiveDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.55; } }
-@keyframes sgHowPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes sgHowPulse { 0%, 100% { color: var(--ink); } 42% { color: #FF4B01; } }
+@keyframes sgLiveRing { 0% { transform: scale(0.55); opacity: 0.95; } 100% { transform: scale(2.6); opacity: 0; } }
 
 .sg-pills { display: flex; gap: 8px; }
 .sg-pill {
@@ -385,11 +393,13 @@ details.faq-item > div { padding-top: 10px; }
 .sg-caption span { color: var(--ink); }
 
 .sg-screen { position: relative; width: 100%; }
+.sg-story.is-live.is-sliding .sg-screen { transition: min-height 0.38s ease; }
 .sg-beat { width: 100%; }
 .sg-fit { width: 100%; max-width: 560px; margin: 0 auto; }
 
 .sg-story.is-live .sg-screen { overflow: visible; }
-.sg-story.is-live.is-sliding .sg-screen { overflow: hidden; }
+.sg-story.is-live.is-sliding { overflow: visible; }
+.sg-story.is-live.is-sliding .sg-screen { overflow: visible; }
 .sg-story.is-live .sg-beat {
   position: absolute; left: 0; right: 0; top: 0;
   opacity: 0; visibility: hidden; pointer-events: none;
@@ -422,9 +432,11 @@ details.faq-item > div { padding-top: 10px; }
 .sg-callout--rev { transform-origin: left center; }
 .sg-arrow { position: absolute; overflow: visible; }
 .sg-arrow__line, .sg-arrow__head { fill: none; stroke: #FF4B01; stroke-width: 4.8; stroke-linecap: round; stroke-linejoin: round; }
+.sg-arrow__head { opacity: 0; }
 .sg-arrow.is-on, .sg-callout.is-on { opacity: 1; visibility: visible; }
+.sg-arrow.is-on:not(.is-draw) .sg-arrow__head { opacity: 1; }
 .sg-arrow.is-draw .sg-arrow__line { animation: sgDraw 0.7s ease forwards; }
-.sg-arrow.is-draw .sg-arrow__head { animation: sgDrawHead 0.25s ease 0.55s forwards; }
+.sg-arrow.is-draw .sg-arrow__head { animation: sgDrawHead 0.22s ease 0.7s both; }
 @keyframes sgDraw { from { stroke-dashoffset: var(--sg-len, 240); } to { stroke-dashoffset: 0; } }
 @keyframes sgDrawHead { from { opacity: 0; } to { opacity: 1; } }
 
@@ -768,6 +780,7 @@ button.sg-mail { width: 100%; margin: 0; border-top: 0; border-right: 0; border-
 @media (prefers-reduced-motion: reduce) {
   .sg-story.is-how .sg-story__live,
   .sg-story.is-how-pulse .sg-story__title,
+  .sg-story.is-how-pulse .sg-story__live::after,
   .sg-story.is-blink .sg-inbox,
   .sg-story.is-refresh .sg-inbox__refresh,
   .sg-story.is-arrived .sg-mail--new,
@@ -780,5 +793,7 @@ button.sg-mail { width: 100%; margin: 0; border-top: 0; border-right: 0; border-
   .sg-arrow.is-draw .sg-arrow__line,
   .sg-arrow.is-draw .sg-arrow__head,
   .sg-act--quote { animation: none !important; }
+  .sg-arrow.is-on .sg-arrow__head { opacity: 1; }
+  .sg-story.is-live.is-sliding .sg-screen { transition: none; }
   .sg-story.is-live .sg-beat, .sg-story.is-live .sg-beat.is-leaving, .sg-story.is-live .sg-beat.is-entering { transition: none; transform: none; }
 }
