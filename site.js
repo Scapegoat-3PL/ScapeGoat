@@ -29,7 +29,7 @@
         formCard.classList.remove('flash');
         void formCard.offsetWidth;
         formCard.classList.add('flash');
-        if (window.innerWidth <= 600) settleOnForm();
+        if (window.innerWidth <= 600 && !window.__sgTrackBypass) settleOnForm();
       });
     });
   }
@@ -106,13 +106,16 @@
 })();
 
 
-/* Homepage 3-step story: tabs swap Submission, Brief, and Rate Card.
-   Autoplay follows the approved walkthrough timeline once per page load.
+/* Homepage 3-step story: a sticky track pins the stage while scroll moves through
+   Submission, Brief, and Rate Card. Scroll triggers each beat; the beat then plays
+   at reading speed. Nothing autoplays or auto-scrolls on load.
    Only runs where .sg-story exists (index.html). Without JS the beats stack in normal flow. */
 (function () {
   var story = document.querySelector('.sg-story');
   if (!story) return;
 
+  var track = story.querySelector('.sg-story__track');
+  var stage = story.querySelector('.sg-story__stage');
   var pills = story.querySelectorAll('.sg-pill');
   var captions = story.querySelectorAll('.sg-caption');
   var beats = story.querySelectorAll('.sg-beat');
@@ -271,24 +274,8 @@
       var h = el.offsetHeight;
       if (!h) return;
       var rail = story.querySelector('.sg-story__rail');
-      var capBox = story.querySelector('.sg-captions');
-      var beatCap = captions[el.closest('.sg-beat') === beats[2] ? 2 : 1];
-      var shownCap = captions[0];
-      for (var ci = 0; ci < captions.length; ci++) {
-        if (getComputedStyle(captions[ci]).display !== 'none') { shownCap = captions[ci]; break; }
-      }
+      // Captions share one reserved height, so every card fits the same rail.
       var railH = rail ? rail.offsetHeight : maxRailHeight();
-      if (rail && beatCap && shownCap && beatCap !== shownCap) {
-        var prev = beatCap.style.cssText;
-        beatCap.style.display = 'block';
-        beatCap.style.position = 'absolute';
-        beatCap.style.visibility = 'hidden';
-        beatCap.style.width = (capBox ? capBox.clientWidth : 362) + 'px';
-        railH = rail.offsetHeight - shownCap.offsetHeight + beatCap.offsetHeight;
-        beatCap.style.cssText = prev;
-      } else if (rail && beatCap && beatCap === shownCap) {
-        railH = rail.offsetHeight;
-      }
       var gap = parseFloat(getComputedStyle(story.querySelector('.sg-story__inner')).rowGap || getComputedStyle(story.querySelector('.sg-story__inner')).gap) || 0;
       var cssHeader = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 68;
       var framedTop = cssHeader + 10 + railH + gap;
@@ -302,18 +289,43 @@
     });
   }
 
+  function stabilizeCaptions() {
+    var capBox = story.querySelector('.sg-captions');
+    if (!capBox) return;
+    if (deskMQ.matches) { capBox.style.minHeight = ''; return; }
+    var was = [];
+    captions.forEach(function (cap) { was.push(cap.classList.contains('is-active')); });
+    var maxBox = 0;
+    captions.forEach(function (cap) {
+      captions.forEach(function (c) { c.classList.remove('is-active'); });
+      cap.classList.add('is-active');
+      maxBox = Math.max(maxBox, capBox.offsetHeight);
+    });
+    captions.forEach(function (cap, i) { cap.classList.toggle('is-active', was[i]); });
+    if (maxBox) capBox.style.minHeight = maxBox + 'px';
+  }
+
   function lockHeight() {
     if (!screen) return;
+    stabilizeCaptions();
     fitStoryCards();
     syncTallCard();
-    var active = beats[current];
-    var pad = parseFloat(getComputedStyle(screen).paddingTop) || 0;
-    var h = active ? visualHeight(active) : 0;
-    if (deskMQ.matches) screen.style.minHeight = '';
-    else screen.style.minHeight = (h + pad) + 'px';
+    if (deskMQ.matches) {
+      screen.style.minHeight = '';
+      screen.style.height = '';
+    } else {
+      // Use the painted card height. Transform scale does not shrink the layout box, and that
+      // unscaled box was changing the pinned stage as steps swapped.
+      var maxH = 0;
+      story.querySelectorAll('.sg-fit').forEach(function (fit) {
+        maxH = Math.max(maxH, fit.getBoundingClientRect().height);
+      });
+      var pad = parseFloat(getComputedStyle(screen).paddingTop) || 0;
+      var px = Math.ceil(maxH + pad) + 'px';
+      screen.style.minHeight = px;
+      screen.style.height = px;
+    }
     story.style.minHeight = '';
-    var capBox = story.querySelector('.sg-captions');
-    if (capBox) capBox.style.minHeight = '';
   }
 
   function hideMarks() {
@@ -540,17 +552,15 @@
   function placeLeadMarks() {
     var mail = story.querySelector('.sg-mail--new');
     if (!mail || !leadCallout || !marks) return;
+    // A mid-slide transform shifts the inbox off its resting box and pushes the lead arrow offscreen.
+    // Measure only after the slide has settled.
+    if (story.classList.contains('is-sliding')) return;
     var desk = deskMQ.matches;
     leadCallout.classList.add('is-on');
     var inbox = story.querySelector('.sg-inbox');
     var inboxBeat = inbox && inbox.closest('.sg-beat');
-    var slideTransform = inboxBeat ? inboxBeat.style.transform : '';
-    if (inboxBeat && slideTransform) inboxBeat.style.transform = '';
-    try {
-      placeLeadMarksNow(desk, inbox);
-    } finally {
-      if (inboxBeat && slideTransform) inboxBeat.style.transform = slideTransform;
-    }
+    if (inboxBeat && inboxBeat.style.transform) return;
+    placeLeadMarksNow(desk, inbox);
   }
 
   function placeLeadMarksNow(desk, inbox) {
@@ -975,7 +985,10 @@
     story.classList.remove('is-sliding');
     slideAnim = null;
     lockHeight();
-    if (current === 0 && leadCallout && leadCallout.classList.contains('is-on')) placeLeadMarks();
+    if (current === 0 && leadCallout && leadCallout.classList.contains('is-on')) {
+      placeLeadMarks();
+      if (leadArrow && !leadArrow.classList.contains('is-draw')) settleArrow(leadArrow);
+    }
   }
 
   function startSlide(from, to, driven) {
@@ -1438,16 +1451,222 @@
     }
   }
 
+  // Each step gets a short slice of the pinned track so the walkthrough stays crisp.
+  // 58% of the viewport, clamped to 420-560px.
+  var stepGen = 0;
+  var navLock = false;
+  var navGen = 0;
+  var hashParked = false;
+  var scrollTick = false;
+
+  function stepRun() {
+    var h = window.innerHeight || 800;
+    return Math.round(Math.min(Math.max(h * 0.58, 420), 560));
+  }
+
+  function stickyTop() {
+    if (!stage) return 68;
+    return parseFloat(getComputedStyle(stage).top) || 68;
+  }
+
+  function trackTop() {
+    if (!track) return 0;
+    return track.getBoundingClientRect().top + window.pageYOffset;
+  }
+
+  function trackRange() {
+    if (!track || !stage) return 1;
+    return Math.max(track.offsetHeight - stage.offsetHeight, 1);
+  }
+
+  function syncTrack() {
+    if (!track || !stage) return;
+    track.style.height = (stage.offsetHeight + stepRun() * count) + 'px';
+  }
+
+  function progressY() {
+    return window.pageYOffset + stickyTop() - trackTop();
+  }
+
+  function stepFromScroll() {
+    var y = progressY();
+    if (y < -2) return -1;
+    var run = trackRange() / count;
+    var i = Math.floor(Math.max(0, y) / run);
+    if (i > count - 1) i = count - 1;
+    return i;
+  }
+
+  function stepScrollY(i) {
+    var run = trackRange() / count;
+    var into = Math.min(56, run * 0.22);
+    return Math.max(0, Math.round(trackTop() - stickyTop() + run * i + into));
+  }
+
+  function jumpTo(y) {
+    var root = document.documentElement;
+    var prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo({ top: Math.max(0, Math.round(y)), left: 0, behavior: 'auto' });
+    root.style.scrollBehavior = prev;
+  }
+
+  function finishEnter(i, gen) {
+    if (gen !== stepGen || current !== i) return;
+    if (story.classList.contains('is-sliding')) {
+      later(function () { finishEnter(i, gen); }, 40);
+      return;
+    }
+    if (played[i] || reduce) {
+      settleBeat(i);
+      if (i === 0) {
+        if (leadArrow) leadArrow.classList.remove('is-draw');
+        placeLeadMarks();
+        settleArrow(leadArrow);
+      }
+    } else {
+      playManual(i);
+    }
+  }
+
+  function enterStep(i) {
+    if (i < 0 || i >= count) return;
+    var gen = ++stepGen;
+    var prev = current;
+    if (prev !== i && state[prev] === 'playing') {
+      stopClock();
+      clearTimers();
+      settleBeat(prev);
+    }
+    if (prev !== i) {
+      hideMarks();
+      clearTimers();
+      slideGen += 1;
+      slideAnim = null;
+      if (reduce) {
+        beats.forEach(function (b) {
+          b.classList.remove('is-leaving', 'is-entering', 'is-in');
+          b.style.transform = '';
+          b.style.boxShadow = '';
+        });
+        story.classList.remove('is-sliding');
+        applyBeatChrome(i);
+        finishEnter(i, gen);
+        return;
+      }
+      startSlide(prev, i);
+      later(function () { finishEnter(i, gen); }, 460);
+      return;
+    }
+    finishEnter(i, gen);
+  }
+
+  function syncFromScroll() {
+    if (navLock || hashParked || framing) return;
+    var i = stepFromScroll();
+    if (i < 0) return;
+    if (i === current && state[i] !== 'unseen') return;
+    enterStep(i);
+  }
+
+  function scrollToY(y, done) {
+    var gen = ++navGen;
+    var target = Math.max(0, Math.round(y));
+    navLock = true;
+    hashParked = false;
+    function land() {
+      if (gen !== navGen) return;
+      jumpTo(target);
+      navLock = false;
+      if (done) done();
+    }
+    if (reduce || Math.abs(window.pageYOffset - target) <= 2) {
+      land();
+      return;
+    }
+    var root = document.documentElement;
+    var prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo({ top: target, left: 0, behavior: 'smooth' });
+    root.style.scrollBehavior = prev;
+    var started = performance.now();
+    (function poll() {
+      if (gen !== navGen) return;
+      if (Math.abs(window.pageYOffset - target) <= 2 || performance.now() - started > 1800) {
+        land();
+        return;
+      }
+      requestAnimationFrame(poll);
+    })();
+  }
+
+  function goToStep(i) {
+    if (isNaN(i) || i < 0 || i >= count) return;
+    takeOver();
+    syncTrack();
+    scrollToY(stepScrollY(i), function () {
+      enterStep(i);
+    });
+  }
+
+  function anchorY(el) {
+    return el.getBoundingClientRect().top + window.pageYOffset - anchorTopOffset(el);
+  }
+
+  function bypassTo(el) {
+    if (!el) return;
+    takeOver();
+    if (state[current] === 'playing') {
+      stopClock();
+      settleBeat(current);
+    }
+    window.__sgTrackBypass = true;
+    hashParked = true;
+    var gen = ++navGen;
+    navLock = true;
+    var target = Math.max(0, Math.round(anchorY(el)));
+    function land() {
+      if (gen !== navGen) return;
+      jumpTo(Math.max(0, Math.round(anchorY(el))));
+      navLock = false;
+      hashParked = true;
+    }
+    if (reduce) {
+      land();
+      return;
+    }
+    var root = document.documentElement;
+    var prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo({ top: target, left: 0, behavior: 'smooth' });
+    root.style.scrollBehavior = prev;
+    var started = performance.now();
+    (function poll() {
+      if (gen !== navGen) return;
+      var nowTarget = Math.max(0, Math.round(anchorY(el)));
+      if (Math.abs(window.pageYOffset - nowTarget) <= 3 || performance.now() - started > 2200) {
+        land();
+        return;
+      }
+      requestAnimationFrame(poll);
+    })();
+  }
+
+  function cancelNav() {
+    if (!navLock) return;
+    navGen += 1;
+    navLock = false;
+    jumpTo(window.pageYOffset);
+  }
+
   pills.forEach(function (pill) {
     pill.addEventListener('click', function () {
-      takeOver();
-      setBeat(parseInt(pill.getAttribute('data-beat'), 10), { frame: true });
+      goToStep(parseInt(pill.getAttribute('data-beat'), 10));
     });
   });
   story.querySelectorAll('[data-goto]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      takeOver();
-      setBeat(parseInt(btn.getAttribute('data-goto'), 10), { frame: true });
+      goToStep(parseInt(btn.getAttribute('data-goto'), 10));
     });
   });
   var recycle = story.querySelector('.sg-act--pass');
@@ -1463,19 +1682,28 @@
         b.style.boxShadow = '';
       });
       story.classList.remove('is-sliding');
-      if (current !== 1) setBeat(1, { instant: true });
-      else settleBeat(1);
+      if (state[current] === 'playing') {
+        stopClock();
+        settleBeat(current);
+      }
       var note = document.getElementById('pass-opportunity');
       if (!note) return;
-      var y = note.getBoundingClientRect().top + window.pageYOffset - headerOffset() - 12;
-      programmaticUntil = performance.now() + 1000;
-      window.scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
+      bypassTo(note);
     });
   }
 
   window.addEventListener('scroll', function () {
-    onUserScroll();
-    if (current === 0 && leadCallout && leadCallout.classList.contains('is-on')) placeLeadMarks();
+    if (!scrollTick) {
+      scrollTick = true;
+      requestAnimationFrame(function () {
+        scrollTick = false;
+        syncFromScroll();
+      });
+    }
+    if (story.classList.contains('is-sliding')) return;
+    if (current === 0 && leadCallout && leadCallout.classList.contains('is-on') && (played[0] || reduce)) {
+      placeLeadMarks();
+    }
     if (current === 1 && revCallout && revCallout.classList.contains('is-on')) {
       var scrollLabel = revCallout.textContent;
       var scrollKey = scrollLabel.indexOf('Inbound') === 0 ? 'inbound' : scrollLabel.indexOf('Storage') === 0 ? 'storage' : scrollLabel.indexOf('Outbound') === 0 ? 'outbound' : 'total';
@@ -1484,17 +1712,47 @@
       if (!drawing) settleArrow(revArrow);
     }
   }, { passive: true });
-  window.addEventListener('wheel', onWheel, { passive: true });
-  window.addEventListener('touchmove', onTouchMove, { passive: true });
-  window.addEventListener('keydown', onKey);
+
+  function onUserIntent() {
+    markVisitor();
+    if (navLock) cancelNav();
+    if (hashParked) hashParked = false;
+  }
+  window.addEventListener('wheel', onUserIntent, { passive: true });
+  window.addEventListener('touchmove', onUserIntent, { passive: true });
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'Home' || e.key === 'End' || e.key === ' ') {
+      onUserIntent();
+    }
+  });
   window.addEventListener('pointerdown', markVisitor, { passive: true });
+
   document.addEventListener('click', function (e) {
     var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
     if (!samePageAnchor(link)) return;
-    leaveForAnchor();
+    var href = link.getAttribute('href') || '';
+    var hash = href.indexOf('#') >= 0 ? href.slice(href.indexOf('#') + 1) : '';
+    try { hash = decodeURIComponent(hash); } catch (err) {}
+    var el = hash ? document.getElementById(hash) : null;
+    if (el && !story.contains(el)) {
+      e.preventDefault();
+      if (history.replaceState) history.replaceState(null, '', '#' + hash);
+      else location.hash = hash;
+      bypassTo(el);
+      return;
+    }
+    markVisitor();
+    hashParked = false;
   }, true);
+
   window.addEventListener('hashchange', function () {
-    leaveForAnchor();
+    var el = hashElement();
+    if (el && !story.contains(el)) {
+      bypassTo(el);
+      return;
+    }
+    hashParked = false;
+    syncFromScroll();
   });
 
   var lastFitWidth = window.innerWidth;
@@ -1504,13 +1762,16 @@
     fitWidth = 0;
     fitHeight = 0;
     refreshMarks();
+    syncTrack();
+    syncFromScroll();
   });
   function refreshMarks() {
     if (screen) screen.style.paddingTop = '';
     fitStoryCards();
     lockHeight();
+    syncTrack();
     if (current === 0 && (played[0] || reduce || story.classList.contains('is-arrived'))) {
-      if (leadArrow && !autoplayLive && manualStep !== 0) leadArrow.classList.remove('is-draw');
+      if (leadArrow && manualStep !== 0) leadArrow.classList.remove('is-draw');
       if (leadCallout && leadCallout.classList.contains('is-on')) placeLeadMarks();
     }
     if (current === 1 && revCallout && revCallout.classList.contains('is-on')) {
@@ -1526,44 +1787,31 @@
   window.addEventListener('load', function () {
     refreshMarks();
     settleHashLanding();
+    if (!hashParked) syncFromScroll();
   });
 
-  function openedAwayFromTop() {
-    if (location.hash && location.hash.length > 1) return true;
-    return (window.pageYOffset || document.documentElement.scrollTop || 0) > 2;
-  }
-
+  autoplay = false;
   if (reduce) {
     story.classList.add('is-how', 'is-how-settled', 'is-arrived');
     played = [true, true, true];
     state = ['settled', 'settled', 'settled'];
-    autoplay = false;
   }
   applyBeatChrome(0);
   lockHeight();
-  if (reduce) {
-    settleBeat(0);
-    paintCaptions(99);
-  } else if (openedAwayFromTop()) {
-    autoplay = false;
-    settleBeat(0, false);
-    paintCaptions(99);
-  } else {
-    paintCaptions(0);
-    startAutoplay();
-  }
+  syncTrack();
+  paintCaptions(reduce ? 99 : 0);
+  if (reduce) settleBeat(0);
+  if (hashElement() && !story.contains(hashElement())) hashParked = true;
   settleHashLanding();
-  window.setTimeout(settleHashLanding, 250);
-  window.setTimeout(settleHashLanding, 800);
-  window.addEventListener('load', function () {
-    if (autoplayLive && !reduce && openedAwayFromTop()) {
-      autoplay = false;
-      stopClock();
-      settleBeat(0, false);
-      paintCaptions(99);
-    }
+  if (!hashParked) syncFromScroll();
+  window.setTimeout(function () {
+    refreshMarks();
     settleHashLanding();
-  });
+    if (!hashParked) syncFromScroll();
+  }, 250);
+  window.setTimeout(function () {
+    settleHashLanding();
+  }, 800);
 })();
 
 

@@ -348,6 +348,16 @@ details.faq-item > div { padding-top: 10px; }
 .sg-top h1 { font-size: clamp(40px, 6.4vw, 68px); max-width: 15ch; margin: 0 auto 22px; line-height: 1.02; }
 
 .sg-story { position: relative; padding: 28px 0 36px; overflow-x: clip; }
+/* Sticky scroll track: the stage pins under the header while scroll moves through the three steps.
+   overflow-x clip on the section would trap sticky, so live mode clips on the stage instead. */
+.sg-story.is-live { padding: 0; overflow: visible; }
+.sg-story.is-live .sg-story__track { position: relative; }
+.sg-story.is-live .sg-story__stage {
+  position: sticky; top: var(--header-h); z-index: 2;
+  min-height: calc(100vh - var(--header-h));
+  padding: 28px 0 36px;
+  box-sizing: border-box;
+}
 .sg-story__inner { display: flex; flex-direction: column; gap: 0; position: relative; }
 .sg-story__title {
   position: relative; display: inline-flex; align-items: center; gap: 8px;
@@ -639,6 +649,7 @@ button.sg-mail { width: 100%; margin: 0; border-top: 0; border-right: 0; border-
   .sg-top h1 { font-size: 42px; margin-bottom: 22px; }
   .sg-top .btn--lg { width: 100%; }
   .sg-story { padding: 10px 0 32px; }
+  .sg-story.is-live .sg-story__stage { padding: 10px 0 32px; }
   .sg-story__title { display: flex; align-items: center; font-size: 14px; margin-bottom: 11px; gap: 7px; }
   .sg-pill { padding: 9px 6px; }
   .sg-story__live { width: 8px; height: 8px; }
@@ -678,6 +689,8 @@ button.sg-mail { width: 100%; margin: 0; border-top: 0; border-right: 0; border-
 
 @media (min-width: 1024px) {
   .sg-story { padding: 24px 0; overflow-x: clip; overflow-y: visible; }
+  .sg-story.is-live { padding: 0; overflow: visible; }
+  .sg-story.is-live .sg-story__stage { padding: 24px 0; }
   .sg-story__inner {
     display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     column-gap: clamp(24px, 3vw, 40px); align-items: center;
