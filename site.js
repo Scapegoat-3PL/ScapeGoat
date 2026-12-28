@@ -606,7 +606,7 @@
       }
     }
     current = i;
-    if (i === 0 && !played[0] && !reduce) {
+    if (i === 0 && i !== prev && !played[0] && !reduce) {
       story.classList.remove('is-how', 'is-how-settled', 'is-how-pulse', 'is-blink', 'is-refresh');
     } else if (i !== 0 && !played[0]) {
       story.classList.add('is-how', 'is-how-settled');
