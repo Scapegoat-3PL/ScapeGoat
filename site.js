@@ -52,7 +52,6 @@
         var root = document.documentElement;
         var prev = root.style.scrollBehavior;
         root.style.scrollBehavior = 'auto';
-        root.classList.remove('sg-snap');
         formCard.scrollIntoView(true);
         root.style.scrollBehavior = prev;
         return;
@@ -154,53 +153,45 @@
 
   // Progress windows across the pinned track (t = 0..1).
   var T = {
-    how: 0.018,
-    howPulseA: 0.028,
-    howPulseB: 0.048,
-    howPulseC: 0.068,
-    howEnd: 0.088,
-    pillFlashA: 0.090,
-    pillFlashB: 0.104,
-    blinkA: 0.108,
-    blinkA2: 0.118,
-    blinkB: 0.122,
-    blinkB2: 0.132,
-    refreshA: 0.136,
-    refreshB: 0.150,
-    arrive: 0.154,
-    dropEnd: 0.172,
-    flashEnd: 0.186,
-    leadA: 0.178,
-    leadDraw: 0.184,
+    pillShakeA: 0.03,
+    pillShakeB: 0.10,
+    arrive: 0.10,
+    dropEnd: 0.155,
+    flashEnd: 0.175,
+    leadA: 0.158,
+    leadDraw: 0.168,
     leadHead1: 0.198,
-    leadHead2: 0.204,
-    leadDrawn: 0.214,
-    wobbleA: 0.216,
-    wobbleB: 0.232,
-    snap1: 0.248,
-    pressA: 0.262,
-    pressB: 0.278,
-    slide1A: 0.278,
-    slide1B: 0.312,
-    call1: 0.328,
-    call2: 0.400,
-    call3: 0.472,
-    call4: 0.544,
-    callsEnd: 0.616,
-    snap2: 0.632,
-    quotePulseA: 0.644,
-    quotePulseB: 0.658,
-    quoteTap: 0.668,
-    quotePressEnd: 0.682,
-    slide2A: 0.682,
-    slide2B: 0.716,
-    stampA: 0.724,
-    stampB: 0.828,
-    snap3: 0.868
+    leadHead2: 0.208,
+    leadDrawn: 0.220,
+    wobbleA: 0.222,
+    wobbleB: 0.246,
+    ch1End: 0.26,
+    pressA: 0.280,
+    pressB: 0.312,
+    openA: 0.280,
+    openB: 0.350,
+    call1: 0.350,
+    call2: 0.4175,
+    call3: 0.485,
+    call4: 0.5525,
+    callsEnd: 0.620,
+    quotePulseA: 0.620,
+    quotePulseB: 0.655,
+    ch2End: 0.70,
+    quoteTap: 0.720,
+    quotePressEnd: 0.748,
+    recedeA: 0.720,
+    recedeB: 0.800,
+    stampA: 0.742,
+    stampB: 0.800,
+    ch3End: 0.88,
+    floatEnd: 0.96
   };
-  var SNAP_P = [T.snap1, T.snap2, T.snap3];
-  var SNAP_COUNT = 5;
-  var CALL_SPAN = 0.072;
+  var STEP_P = [T.ch1End, T.ch2End, T.ch3End];
+  var CALL_SPAN = 0.0675;
+  var CHASE_FWD = 0.00026;
+  var CHASE_REV = 0.00052;
+  var WHEEL_IDLE_MS = 220;
 
   story.classList.add('is-live');
   if (!reduce) story.classList.add('is-scrub');
@@ -576,7 +567,7 @@
     if (!mail || !leadCallout || !marks) return;
     // A mid-slide transform shifts the inbox off its resting box and pushes the lead arrow offscreen.
     // Measure only after the slide has settled.
-    if (story.classList.contains('is-sliding')) return;
+    if (story.classList.contains('is-sliding') || story.classList.contains('is-opening')) return;
     var desk = deskMQ.matches;
     leadCallout.classList.add('is-on');
     var inbox = story.querySelector('.sg-inbox');
@@ -762,27 +753,39 @@
       b.classList.remove('is-leaving', 'is-entering', 'is-in');
       b.style.transform = '';
       b.style.boxShadow = '';
+      b.style.opacity = '';
     });
-    story.classList.remove('is-sliding');
+    story.classList.remove('is-sliding', 'is-opening');
   }
 
-  function paintSlidePair(from, to, k) {
+  function paintOpenPair(from, to, k, recede) {
     var e = easeInOut(clamp(k, 0, 1));
-    story.classList.add('is-sliding');
+    story.classList.add('is-opening');
     beats.forEach(function (b, i) {
       if (i !== from && i !== to) {
         b.classList.remove('is-leaving', 'is-entering', 'is-active');
         b.style.transform = '';
         b.style.boxShadow = '';
+        b.style.opacity = '';
       }
     });
     beats[from].classList.add('is-leaving');
     beats[from].classList.remove('is-entering', 'is-active');
-    beats[from].style.transform = '';
     beats[to].classList.add('is-entering');
     beats[to].classList.remove('is-leaving');
-    beats[to].style.transform = 'translateX(' + ((1 - e) * 108).toFixed(2) + '%)';
-    beats[to].style.boxShadow = e < 0.995 ? '-10px 0 18px rgba(26,32,44,0.16)' : 'none';
+    if (recede) {
+      beats[from].style.opacity = (1 - 0.72 * e).toFixed(3);
+      beats[from].style.transform = 'scale(' + (1 - 0.06 * e).toFixed(3) + ') translateY(' + (10 * e).toFixed(2) + 'px)';
+      beats[to].style.opacity = e.toFixed(3);
+      beats[to].style.transform = 'scale(' + (0.92 + 0.08 * e).toFixed(3) + ') translateY(' + (22 * (1 - e)).toFixed(2) + 'px)';
+    } else {
+      beats[from].style.opacity = (1 - 0.55 * e).toFixed(3);
+      beats[from].style.transform = 'scale(' + (1 - 0.04 * e).toFixed(3) + ')';
+      beats[to].style.opacity = e.toFixed(3);
+      beats[to].style.transform = 'scale(' + (0.78 + 0.22 * e).toFixed(3) + ') translateY(' + (28 * (1 - e)).toFixed(2) + 'px)';
+    }
+    beats[from].style.boxShadow = 'none';
+    beats[to].style.boxShadow = 'none';
     applyBeatChrome(e >= 0.5 ? to : from);
     beats[from].classList.add('is-leaving');
     beats[to].classList.add('is-entering');
@@ -817,66 +820,45 @@
     if (titleEl) titleEl.style.color = '';
   }
 
-  function paintHowScrub(t) {
-    if (t < T.how) {
-      story.classList.remove('is-how', 'is-how-settled', 'is-how-pulse', 'is-how-flash');
-      if (liveDot) {
-        liveDot.style.opacity = '0';
-        liveDot.style.transform = 'scale(0.6)';
-      }
-      if (titleEl) titleEl.style.color = '';
-      return;
-    }
-    story.classList.add('is-how');
-    var settled = t >= T.snap1;
-    story.classList.toggle('is-how-settled', settled);
-    var pulses = [T.howPulseA, T.howPulseB, T.howPulseC];
-    var pulseK = 0;
-    var flash = false;
-    if (!settled && t < T.howEnd) {
-      for (var i = 0; i < pulses.length; i++) {
-        var local = (t - pulses[i]) / 0.018;
-        if (local >= 0 && local < 1) {
-          pulseK = Math.max(pulseK, Math.sin(Math.PI * local));
-          if (i > 0) flash = true;
-        }
-      }
-    }
-    story.classList.toggle('is-how-pulse', pulseK > 0.02);
-    story.classList.toggle('is-how-flash', flash && pulseK > 0.02);
+  function paintHowScrub() {
+    story.classList.add('is-how', 'is-how-settled');
+    story.classList.remove('is-how-pulse', 'is-how-flash');
     if (liveDot) {
       liveDot.style.opacity = '1';
-      liveDot.style.transform = pulseK > 0 ? 'scale(' + (1 + 0.18 * pulseK).toFixed(3) + ')' : '';
+      liveDot.style.transform = '';
     }
-    if (titleEl) titleEl.style.color = flash && pulseK > 0.02 ? '#FF4B01' : '';
+    if (titleEl) titleEl.style.color = '';
+  }
+
+  function paintPillShake(t) {
+    var pill = pills[0];
+    if (!pill) return;
+    var shaking = t >= T.pillShakeA && t < T.pillShakeB;
+    pill.classList.toggle('is-shake', shaking);
+    if (!shaking) {
+      pill.style.transform = '';
+      pill.style.borderColor = '';
+      pill.style.boxShadow = '';
+      return;
+    }
+    var k = (t - T.pillShakeA) / (T.pillShakeB - T.pillShakeA);
+    var wob = Math.sin(k * Math.PI * 6) * (1 - 0.25 * k);
+    var glow = 0.4 + 0.6 * Math.abs(Math.sin(k * Math.PI * 3));
+    var base = pill.classList.contains('is-active') ? 'translate(2px, 2px) ' : '';
+    pill.style.transform = base + 'rotate(' + (wob * 2.6).toFixed(2) + 'deg) translateX(' + (wob * 3.2).toFixed(2) + 'px)';
+    pill.style.borderColor = '#EA580C';
+    pill.style.boxShadow = '0 0 0 ' + (2 + 4 * glow).toFixed(2) + 'px rgba(234,88,12,' + (0.28 + 0.22 * glow).toFixed(3) + '), 0 0 ' + (10 + 8 * glow).toFixed(1) + 'px rgba(234,88,12,' + (0.35 * glow).toFixed(3) + '), 3px 3px 0 #1A202C';
   }
 
   function paintInboxScrub(t) {
-    var blink = 0;
-    if (t >= T.blinkA && t < T.blinkA2) blink = Math.sin(Math.PI * (t - T.blinkA) / (T.blinkA2 - T.blinkA));
-    if (t >= T.blinkB && t < T.blinkB2) blink = Math.max(blink, Math.sin(Math.PI * (t - T.blinkB) / (T.blinkB2 - T.blinkB)));
-    story.classList.toggle('is-blink', blink > 0.02);
+    story.classList.remove('is-blink', 'is-refresh');
     if (inbox) {
-      if (blink > 0.02) {
-        inbox.style.borderColor = '#FF4B01';
-        inbox.style.boxShadow = '0 0 0 ' + (4 * blink).toFixed(2) + 'px #FF4B01, var(--shadow-md)';
-      } else {
-        inbox.style.borderColor = '';
-        inbox.style.boxShadow = '';
-      }
+      inbox.style.borderColor = '';
+      inbox.style.boxShadow = '';
     }
-    var spin = 0;
-    if (t >= T.refreshA && t < T.refreshB) spin = (t - T.refreshA) / (T.refreshB - T.refreshA);
-    else if (t >= T.refreshB) spin = 1;
-    story.classList.toggle('is-refresh', t >= T.refreshA && t < T.refreshB);
     if (refresh) {
-      if (t >= T.refreshA && t < T.arrive) {
-        refresh.style.color = 'var(--orange)';
-        refresh.style.transform = 'rotate(' + (360 * clamp(spin, 0, 1)).toFixed(1) + 'deg)';
-      } else {
-        refresh.style.color = '';
-        refresh.style.transform = '';
-      }
+      refresh.style.color = '';
+      refresh.style.transform = '';
     }
 
     var arrived = t >= T.arrive;
@@ -922,7 +904,7 @@
   }
 
   function paintLeadScrub(t, sliding) {
-    var show = t >= T.leadA && t < T.slide1A && !sliding && current === 0;
+    var show = t >= T.leadA && t < T.openA && !sliding && current === 0;
     if (!show) {
       if (leadCallout) {
         leadCallout.classList.remove('is-on', 'is-pop');
@@ -1021,17 +1003,20 @@
   function paintQuoteScrub(t) {
     if (!quote) return;
     var qp = 0;
-    [T.quotePulseA, T.quotePulseB].forEach(function (qs) {
-      if (t >= qs && t < qs + 0.012) qp = Math.max(qp, Math.sin(Math.PI * (t - qs) / 0.012));
-    });
+    if (t >= T.quotePulseA && t < T.quoteTap) {
+      var span = Math.max(T.ch2End - T.quotePulseA, 0.001);
+      var local = clamp((t - T.quotePulseA) / span, 0, 1);
+      qp = 0.42 + 0.58 * Math.abs(Math.sin(local * Math.PI * 3));
+      if (t >= T.ch2End - 0.012) qp = Math.max(qp, 0.82);
+    }
     var tapK = clamp((t - T.quoteTap) / (T.quotePressEnd - T.quoteTap), 0, 1);
     var tapping = t >= T.quoteTap && t <= T.quotePressEnd;
     var press = tapping ? Math.sin(Math.PI * tapK) : 0;
     story.classList.toggle('is-press-quote', press > 0.02);
-    if (press > 0) quote.style.transform = 'scale(' + (1 - 0.04 * press).toFixed(4) + ')';
-    else quote.style.transform = qp > 0 ? 'scale(' + (1 + 0.03 * qp).toFixed(4) + ')' : '';
+    if (press > 0) quote.style.transform = 'scale(' + (1 - 0.05 * press).toFixed(4) + ')';
+    else quote.style.transform = qp > 0 ? 'scale(' + (1 + 0.035 * qp).toFixed(4) + ')' : '';
     quote.style.boxShadow = qp > 0
-      ? '0 0 0 ' + (3 + 5 * qp).toFixed(2) + 'px rgba(255,75,1,' + (0.45 * qp).toFixed(3) + '), 0 0 ' + (18 * qp).toFixed(1) + 'px rgba(255,75,1,' + (0.55 * qp).toFixed(3) + '), 4px 4px 0 #1A202C'
+      ? '0 0 0 ' + (3 + 6 * qp).toFixed(2) + 'px rgba(255,75,1,' + (0.5 * qp).toFixed(3) + '), 0 0 ' + (20 * qp).toFixed(1) + 'px rgba(255,75,1,' + (0.58 * qp).toFixed(3) + '), 4px 4px 0 #1A202C'
       : '';
     paintTap(quoteTap, tapK, tapping);
   }
@@ -1073,7 +1058,8 @@
   function paintIdle() {
     resetBeatMotion();
     applyBeatChrome(0);
-    story.classList.remove('is-how', 'is-how-settled', 'is-how-pulse', 'is-how-flash', 'is-blink', 'is-refresh', 'is-arrived', 'is-flash', 'is-press-row', 'is-press-quote', 'is-building', 'is-stamp');
+    story.classList.remove('is-how-pulse', 'is-how-flash', 'is-blink', 'is-refresh', 'is-arrived', 'is-flash', 'is-press-row', 'is-press-quote', 'is-building', 'is-stamp');
+    story.classList.add('is-how', 'is-how-settled');
     clearMailMotion();
     hideMarks();
     clearCardBits();
@@ -1084,7 +1070,13 @@
       quote.style.boxShadow = '';
     }
     if (row) row.style.transform = '';
-    if (pills[0]) pills[0].classList.remove('is-flash');
+    if (pills[0]) {
+      pills[0].classList.remove('is-flash', 'is-shake');
+      pills[0].style.transform = '';
+      pills[0].style.borderColor = '';
+      pills[0].style.boxShadow = '';
+    }
+    paintHowScrub();
     paintCaptions();
   }
 
@@ -1126,7 +1118,15 @@
         clearCardBits();
       }
     }
-    if (pills[0]) pills[0].classList.remove('is-flash');
+    if (pills[0]) {
+      pills[0].classList.remove('is-flash', 'is-shake');
+      pills[0].style.transform = '';
+      pills[0].style.borderColor = '';
+      pills[0].style.boxShadow = '';
+    }
+    if (step === 1 && quote) {
+      quote.style.boxShadow = '0 0 0 8px rgba(255,75,1,0.42), 0 0 18px rgba(255,75,1,0.5), 4px 4px 0 #1A202C';
+    }
     paintCaptions();
   }
 
@@ -1135,8 +1135,8 @@
       paintIdle();
       return;
     }
-    if (t < T.slide1A) paintSettledStep(0);
-    else if (t < T.slide2A) paintSettledStep(1);
+    if (t < T.openA) paintSettledStep(0);
+    else if (t < T.recedeA) paintSettledStep(1);
     else paintSettledStep(2);
   }
 
@@ -1153,37 +1153,42 @@
 
     var sliding = false;
     var slideKey = '';
-    if (t >= T.slide1A && t < T.slide1B) {
+    if (t >= T.openA && t < T.openB) {
       sliding = true;
       slideKey = '01:' + t.toFixed(4);
-      paintSlidePair(0, 1, (t - T.slide1A) / (T.slide1B - T.slide1A));
-    } else if (t >= T.slide2A && t < T.slide2B) {
+      paintOpenPair(0, 1, (t - T.openA) / (T.openB - T.openA), false);
+    } else if (t >= T.recedeA && t < T.recedeB) {
       sliding = true;
       slideKey = '12:' + t.toFixed(4);
-      paintSlidePair(1, 2, (t - T.slide2A) / (T.slide2B - T.slide2A));
+      paintOpenPair(1, 2, (t - T.recedeA) / (T.recedeB - T.recedeA), true);
     } else {
       if (lastSlideKey) resetBeatMotion();
-      if (t < T.slide1A) applyBeatChrome(0);
-      else if (t < T.slide2A) applyBeatChrome(1);
+      if (t < T.openA) applyBeatChrome(0);
+      else if (t < T.recedeA) applyBeatChrome(1);
       else applyBeatChrome(2);
     }
     lastSlideKey = slideKey;
 
-    paintHowScrub(t);
-    if (pills[0]) pills[0].classList.toggle('is-flash', t >= T.pillFlashA && t < T.pillFlashB);
+    paintHowScrub();
+    paintPillShake(t);
     paintInboxScrub(t);
 
     var tapK = clamp((t - T.pressA) / (T.pressB - T.pressA), 0, 1);
     var tapping = t >= T.pressA && t <= T.pressB;
     story.classList.toggle('is-press-row', tapping);
     paintTap(rowTap, tapK, tapping);
-    if (row && tapping) row.style.transform = 'scale(0.985)';
-    else if (row && t >= T.dropEnd && t < T.pressA) row.style.transform = '';
+    if (row && tapping) {
+      row.style.transform = 'scale(0.985)';
+      row.style.background = '#FFD8C2';
+    } else if (row && t >= T.dropEnd && t < T.pressA) {
+      row.style.transform = '';
+      row.style.background = '';
+    }
 
     paintLeadScrub(t, sliding);
     paintCallsScrub(t, sliding);
 
-    if (current === 1 && t >= T.callsEnd) {
+    if ((current === 1 || (sliding && t >= T.recedeA && t < T.recedeB)) && t >= T.callsEnd) {
       hideMarks();
       paintQuoteScrub(t);
     } else if (quote) {
@@ -1193,13 +1198,13 @@
       paintTap(quoteTap, 0, false);
     }
 
-    if (current === 2 || (sliding && t >= T.slide2A)) paintStampScrub(t);
+    if (current === 2 || (sliding && t >= T.recedeA)) paintStampScrub(t);
     else {
       story.classList.remove('is-building', 'is-stamp');
-      if (t < T.slide2A) clearCardBits();
+      if (t < T.recedeA) clearCardBits();
     }
 
-    if (t >= T.snap1) {
+    if (t >= T.ch1End) {
       story.classList.add('is-how', 'is-how-settled');
       story.classList.remove('is-how-pulse', 'is-how-flash');
     }
@@ -1233,10 +1238,10 @@
     var root = document.documentElement;
     var prev = root.style.scrollBehavior;
     root.style.scrollBehavior = 'auto';
-    pauseSnap();
+    pauseLatch();
     window.scrollTo({ top: Math.max(0, Math.round(y)), left: 0, behavior: 'auto' });
     root.style.scrollBehavior = prev;
-    restoreSnapSoon(400);
+    restoreLatchSoon(400);
   }
 
   function settleHashLanding() {
@@ -1262,85 +1267,43 @@
   var navGen = 0;
   var hashParked = false;
   var scrollTick = false;
-  var snaps = [];
-  var snapPaused = false;
-  var snapTimer = 0;
+  var latchPaused = false;
+  var latchTimer = 0;
+  var latchOn = false;
+  var latchY = 0;
+  var latchDir = 0;
+  var clampBusy = false;
+  var lastScrollY = 0;
+  var touchActive = false;
+  var wheelLive = false;
+  var wheelIdleTimer = 0;
+  var displayT = 0;
+  var targetT = 0;
+  var chaseOn = false;
+  var lastChaseAt = 0;
+  var chaseJump = false;
 
   function trackHeightPx() {
-    var vh = window.innerHeight || 800;
-    var h = Math.round(vh * 6);
-    if (h < 4800) h = 4800;
-    if (h > 5200) h = 5200;
-    var stageH = stage ? stage.offsetHeight : vh;
-    return Math.max(h, stageH + 2800);
+    var wide = (window.innerWidth || 0) >= 861;
+    var tall = (window.innerHeight || 0) >= 600;
+    return wide && tall ? 6400 : 7200;
   }
 
-  function pauseSnap() {
-    snapPaused = true;
-    clearTimeout(snapTimer);
-    document.documentElement.classList.remove('sg-snap');
+  function pauseLatch() {
+    latchPaused = true;
+    latchOn = false;
+    clearTimeout(latchTimer);
   }
 
-  function restoreSnap() {
+  function restoreLatch() {
     if (navLock) return;
-    snapPaused = false;
-    applySnapClass();
+    latchPaused = false;
+    lastScrollY = window.pageYOffset;
   }
 
-  function restoreSnapSoon(ms) {
-    clearTimeout(snapTimer);
-    snapTimer = setTimeout(restoreSnap, ms);
-  }
-
-  function formReleaseEl() {
-    return document.getElementById('test-lead-form');
-  }
-
-  function releaseY() {
-    var form = formReleaseEl();
-    if (!form) return Math.max(0, Math.round(trackTop() - stickyTop() + trackRange()));
-    return Math.max(0, Math.round(anchorY(form)));
-  }
-
-  function snapTargetY(k) {
-    if (k <= 0) return 0;
-    if (k >= 4) return releaseY();
-    return stepScrollY(k - 1);
-  }
-
-  function snapShouldBeOn() {
-    if (reduce) return false;
-    if (snapPaused || navLock) return false;
-    if (!story.classList.contains('is-live') || !snaps.length || !track || !stage) return false;
-    return window.pageYOffset < releaseY() - 20;
-  }
-
-  function applySnapClass() {
-    document.documentElement.classList.toggle('sg-snap', snapShouldBeOn());
-  }
-
-  function syncSnaps() {
-    var live = story.classList.contains('is-live');
-    if (!live || !track || !stage) {
-      snaps.forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
-      snaps = [];
-      document.documentElement.classList.remove('sg-snap');
-      return;
-    }
-    while (snaps.length < SNAP_COUNT) {
-      var el = document.createElement('div');
-      el.className = 'sg-snap';
-      el.setAttribute('aria-hidden', 'true');
-      track.appendChild(el);
-      snaps.push(el);
-    }
-    var padTop = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-    for (var k = 0; k < snaps.length; k++) {
-      var margin = parseFloat(getComputedStyle(snaps[k]).scrollMarginTop) || 0;
-      // landing scrollY = trackTop + top + margin - padTop; place so that equals snapTargetY(k)
-      snaps[k].style.top = (snapTargetY(k) - trackTop() - margin + padTop).toFixed(1) + 'px';
-    }
-    applySnapClass();
+  function restoreLatchSoon(ms) {
+    clearTimeout(latchTimer);
+    latchTimer = setTimeout(restoreLatch, ms);
   }
 
   function stickyTop() {
@@ -1361,7 +1324,6 @@
   function syncTrack() {
     if (!track || !stage) return;
     track.style.height = trackHeightPx() + 'px';
-    syncSnaps();
   }
 
   function progressY() {
@@ -1372,26 +1334,186 @@
     return clamp(progressY() / trackRange(), 0, 1);
   }
 
-  function stepScrollY(i) {
-    var p = SNAP_P[i] != null ? SNAP_P[i] : 0;
+  function progressToY(p) {
     return Math.max(0, Math.round(trackTop() - stickyTop() + trackRange() * p));
+  }
+
+  function stepScrollY(i) {
+    var p = STEP_P[i] != null ? STEP_P[i] : 0;
+    return progressToY(p);
+  }
+
+  function trackStartY() {
+    return progressToY(0);
+  }
+
+  function trackEndY() {
+    return progressToY(1);
   }
 
   function jumpTo(y) {
     var root = document.documentElement;
     var prev = root.style.scrollBehavior;
     root.style.scrollBehavior = 'auto';
-    window.scrollTo({ top: Math.max(0, Math.round(y)), left: 0, behavior: 'auto' });
+    window.scrollTo(0, Math.max(0, Math.round(y)));
     root.style.scrollBehavior = prev;
   }
 
-  function syncFromScroll() {
-    applySnapClass();
-    if (hashParked && !visitorMoved) {
-      paintScrub(scrubProgress());
+  function latchStops() {
+    return [0, T.ch1End, T.ch2End, T.ch3End];
+  }
+
+  function inLatchZone(y) {
+    var start = trackStartY();
+    var end = trackEndY();
+    return y >= start - 2 && y <= end + 2;
+  }
+
+  function latchAllowed() {
+    if (latchPaused || navLock || hashParked) return false;
+    if (!story.classList.contains('is-live') || !track || !stage) return false;
+    return true;
+  }
+
+  function parkLatch(y, dir) {
+    latchOn = true;
+    latchY = Math.max(0, Math.round(y));
+    latchDir = dir;
+    if (Math.abs(window.pageYOffset - latchY) > 1) {
+      clampBusy = true;
+      jumpTo(latchY);
+      clampBusy = false;
+    }
+    lastScrollY = latchY;
+  }
+
+  function releaseLatch() {
+    latchOn = false;
+    latchDir = 0;
+  }
+
+  function applyChapterLatch() {
+    if (clampBusy) {
+      lastScrollY = window.pageYOffset;
       return;
     }
-    paintScrub(scrubProgress());
+    if (!latchAllowed()) {
+      releaseLatch();
+      lastScrollY = window.pageYOffset;
+      return;
+    }
+    var y = window.pageYOffset;
+    if (!inLatchZone(y) && !inLatchZone(lastScrollY)) {
+      releaseLatch();
+      lastScrollY = y;
+      return;
+    }
+    if (latchOn) {
+      if (touchActive && latchDir > 0 && y < latchY - 2) {
+        releaseLatch();
+      } else if (touchActive && latchDir < 0 && y > latchY + 2) {
+        releaseLatch();
+      } else if ((latchDir > 0 && y > latchY + 1) || (latchDir < 0 && y < latchY - 1) || Math.abs(y - latchY) > 1) {
+        parkLatch(latchY, latchDir);
+        return;
+      } else {
+        lastScrollY = latchY;
+        return;
+      }
+    }
+    var stops = latchStops();
+    var i;
+    if (y > lastScrollY + 0.5) {
+      for (i = 1; i < stops.length; i++) {
+        var fwd = progressToY(stops[i]);
+        if (lastScrollY < fwd - 1 && y >= fwd - 1) {
+          parkLatch(fwd, 1);
+          return;
+        }
+      }
+    } else if (y < lastScrollY - 0.5) {
+      for (i = stops.length - 1; i >= 0; i--) {
+        var rev = i === 0 ? trackStartY() : progressToY(stops[i]);
+        if (lastScrollY > rev + 1 && y <= rev + 1) {
+          parkLatch(rev, -1);
+          return;
+        }
+      }
+    }
+    lastScrollY = window.pageYOffset;
+  }
+
+  function beginTouchGesture() {
+    touchActive = true;
+    releaseLatch();
+  }
+
+  function endTouchGesture() {
+    touchActive = false;
+  }
+
+  function noteWheelGesture() {
+    if (!wheelLive) {
+      wheelLive = true;
+      releaseLatch();
+    }
+    clearTimeout(wheelIdleTimer);
+    wheelIdleTimer = setTimeout(function () {
+      wheelLive = false;
+    }, WHEEL_IDLE_MS);
+  }
+
+  function paintQuoteHold() {
+    if (reduce || !quote) return;
+    if (Math.abs(displayT - T.ch2End) > 0.012) return;
+    if (displayT < T.callsEnd || displayT >= T.quoteTap) return;
+    var qp = 0.55 + 0.45 * Math.abs(Math.sin(performance.now() / 180));
+    quote.style.transform = 'scale(' + (1 + 0.035 * qp).toFixed(4) + ')';
+    quote.style.boxShadow = '0 0 0 ' + (3 + 6 * qp).toFixed(2) + 'px rgba(255,75,1,' + (0.5 * qp).toFixed(3) + '), 0 0 ' + (20 * qp).toFixed(1) + 'px rgba(255,75,1,' + (0.58 * qp).toFixed(3) + '), 4px 4px 0 #1A202C';
+  }
+
+  function chaseDisplay(now) {
+    chaseOn = true;
+    var dt = lastChaseAt ? Math.min(34, now - lastChaseAt) : 16.67;
+    lastChaseAt = now;
+    targetT = scrubProgress();
+    if (reduce || chaseJump) {
+      displayT = targetT;
+      chaseJump = false;
+    } else {
+      var delta = targetT - displayT;
+      if (Math.abs(delta) < 0.00035) {
+        displayT = targetT;
+      } else {
+        var reversing = delta < 0;
+        var maxStep = (reversing ? CHASE_REV : CHASE_FWD) * dt;
+        var follow = reversing ? 0.34 : 0.18;
+        var step = delta * follow;
+        if (Math.abs(step) > maxStep) step = (delta < 0 ? -1 : 1) * maxStep;
+        displayT = clamp(displayT + step, 0, 1);
+      }
+    }
+    paintScrub(displayT);
+    paintQuoteHold();
+    if (latchOn) applyChapterLatch();
+    requestAnimationFrame(chaseDisplay);
+  }
+
+  function startChase() {
+    if (chaseOn) return;
+    displayT = scrubProgress();
+    targetT = displayT;
+    lastChaseAt = 0;
+    requestAnimationFrame(chaseDisplay);
+  }
+
+  function syncFromScroll() {
+    applyChapterLatch();
+    targetT = scrubProgress();
+    if (reduce || chaseJump || (hashParked && !visitorMoved) || navLock) {
+      displayT = targetT;
+      paintScrub(displayT);
+    }
   }
 
   function scrollToY(y, done) {
@@ -1399,13 +1521,16 @@
     var target = Math.max(0, Math.round(y));
     navLock = true;
     hashParked = false;
-    pauseSnap();
+    pauseLatch();
+    chaseJump = true;
     function land() {
       if (gen !== navGen) return;
       jumpTo(target);
       navLock = false;
-      restoreSnap();
-      paintScrub(scrubProgress());
+      restoreLatch();
+      displayT = scrubProgress();
+      targetT = displayT;
+      paintScrub(displayT);
       if (done) done();
     }
     if (reduce || Math.abs(window.pageYOffset - target) <= 2) {
@@ -1420,7 +1545,8 @@
     var started = performance.now();
     (function poll() {
       if (gen !== navGen) return;
-      paintScrub(scrubProgress());
+      displayT = scrubProgress();
+      paintScrub(displayT);
       if (Math.abs(window.pageYOffset - target) <= 2 || performance.now() - started > 1800) {
         land();
         return;
@@ -1445,15 +1571,18 @@
     hashParked = true;
     var gen = ++navGen;
     navLock = true;
-    pauseSnap();
+    pauseLatch();
+    chaseJump = true;
     var target = Math.max(0, Math.round(anchorY(el)));
     function land() {
       if (gen !== navGen) return;
       jumpTo(Math.max(0, Math.round(anchorY(el))));
       navLock = false;
       hashParked = true;
-      restoreSnap();
-      paintScrub(scrubProgress());
+      restoreLatch();
+      displayT = scrubProgress();
+      targetT = displayT;
+      paintScrub(displayT);
     }
     if (reduce) {
       land();
@@ -1468,7 +1597,8 @@
     (function poll() {
       if (gen !== navGen) return;
       var nowTarget = Math.max(0, Math.round(anchorY(el)));
-      paintScrub(scrubProgress());
+      displayT = scrubProgress();
+      paintScrub(displayT);
       if (Math.abs(window.pageYOffset - nowTarget) <= 3 || performance.now() - started > 2200) {
         land();
         return;
@@ -1482,7 +1612,7 @@
     navGen += 1;
     navLock = false;
     jumpTo(window.pageYOffset);
-    restoreSnap();
+    restoreLatch();
   }
 
   pills.forEach(function (pill) {
@@ -1505,6 +1635,8 @@
   }
 
   window.addEventListener('scroll', function () {
+    if (clampBusy) return;
+    applyChapterLatch();
     if (!scrollTick) {
       scrollTick = true;
       requestAnimationFrame(function () {
@@ -1519,10 +1651,23 @@
     if (navLock) cancelNav();
     if (hashParked) hashParked = false;
   }
-  window.addEventListener('wheel', onUserIntent, { passive: true });
-  window.addEventListener('touchmove', onUserIntent, { passive: true });
+  window.addEventListener('touchstart', function () {
+    beginTouchGesture();
+    onUserIntent();
+  }, { passive: true });
+  window.addEventListener('touchmove', function () {
+    touchActive = true;
+    onUserIntent();
+  }, { passive: true });
+  window.addEventListener('touchend', endTouchGesture, { passive: true });
+  window.addEventListener('touchcancel', endTouchGesture, { passive: true });
+  window.addEventListener('wheel', function () {
+    noteWheelGesture();
+    onUserIntent();
+  }, { passive: true });
   window.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'Home' || e.key === 'End' || e.key === ' ') {
+      noteWheelGesture();
       onUserIntent();
     }
   });
@@ -1571,7 +1716,9 @@
     fitStoryCards();
     lockHeight();
     syncTrack();
-    paintScrub(scrubProgress());
+    displayT = scrubProgress();
+    targetT = displayT;
+    paintScrub(displayT);
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
     refreshMarks();
@@ -1586,7 +1733,11 @@
   applyBeatChrome(0);
   lockHeight();
   syncTrack();
-  paintScrub(scrubProgress());
+  lastScrollY = window.pageYOffset;
+  displayT = scrubProgress();
+  targetT = displayT;
+  paintScrub(displayT);
+  startChase();
   if (hashElement() && !story.contains(hashElement())) hashParked = true;
   settleHashLanding();
   if (!hashParked) syncFromScroll();
