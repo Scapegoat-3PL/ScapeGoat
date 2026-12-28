@@ -142,6 +142,8 @@
   var frameCleanup = null;
   var autoplay = !reduce;
   var autoplayLive = false;
+  var deskScrollY = null;
+  var scrollSnapped = [false, false, false];
   var programmaticUntil = 0;
   var lastAutoY = 0;
   var clock0 = 0;
@@ -541,6 +543,17 @@
     var desk = deskMQ.matches;
     leadCallout.classList.add('is-on');
     var inbox = story.querySelector('.sg-inbox');
+    var inboxBeat = inbox && inbox.closest('.sg-beat');
+    var slideTransform = inboxBeat ? inboxBeat.style.transform : '';
+    if (inboxBeat && slideTransform) inboxBeat.style.transform = '';
+    try {
+      placeLeadMarksNow(desk, inbox);
+    } finally {
+      if (inboxBeat && slideTransform) inboxBeat.style.transform = slideTransform;
+    }
+  }
+
+  function placeLeadMarksNow(desk, inbox) {
     if (desk && inbox) {
       var mapDeskLead = deskLeadMapper(inbox);
       var lab = mapDeskLead(306, 17);
@@ -962,6 +975,7 @@
     story.classList.remove('is-sliding');
     slideAnim = null;
     lockHeight();
+    if (current === 0 && leadCallout && leadCallout.classList.contains('is-on')) placeLeadMarks();
   }
 
   function startSlide(from, to, driven) {
@@ -1010,9 +1024,14 @@
     story.classList.toggle('is-press-row', tapping);
     paintTap(rowTap, tapK, tapping);
 
-    if (deskMQ.matches && t >= 4.75 && t < 5.20 && current === 0) {
-      var dest = deskFrameTarget();
-      if (dest > 8) scrollAlong(0, dest, easeInOut(clamp((t - 4.75) / 0.45, 0, 1)));
+    if (deskMQ.matches && t >= 4.75 && current === 0) {
+      if (deskScrollY == null) deskScrollY = deskFrameTarget();
+      if (t < 5.20 && deskScrollY > 8) scrollAlong(0, deskScrollY, easeInOut(clamp((t - 4.75) / 0.45, 0, 1)));
+    }
+    if (autoplayLive && deskMQ.matches && t >= 5.20 && !scrollSnapped[0]) {
+      if (deskScrollY == null) deskScrollY = deskFrameTarget();
+      scrollSnapped[0] = true;
+      if (deskScrollY > 8) jumpScroll(deskScrollY);
     }
 
     if (t >= 10.95 && current === 0) {
@@ -1032,6 +1051,11 @@
     if (current === 1 && t >= 10.95 && t < 11.40 && story._slideToY != null) {
       scrollAlong(story._slideFromY, story._slideToY, easeInOut(clamp((t - 10.95) / 0.45, 0, 1)));
       if (t >= 11.35) { fitStoryCards(); lockHeight(); }
+    }
+    if (autoplayLive && t >= 11.40 && !scrollSnapped[1]) {
+      if (story._slideToY == null) story._slideToY = deskMQ.matches ? deskFrameTarget() : frameTarget();
+      scrollSnapped[1] = true;
+      jumpScroll(story._slideToY);
     }
 
     if (current === 1 && t >= 11.40 && t < 12.2) { fitStoryCards(); lockHeight(); }
@@ -1060,6 +1084,11 @@
     if (current === 2 && t >= 20.45 && t < 20.90 && story._slideToY != null) {
       scrollAlong(story._slideFromY, story._slideToY, easeInOut(clamp((t - 20.45) / 0.45, 0, 1)));
     }
+    if (autoplayLive && t >= 20.90 && !scrollSnapped[2]) {
+      if (story._slideToY == null) story._slideToY = deskMQ.matches ? deskFrameTarget() : frameTarget();
+      scrollSnapped[2] = true;
+      jumpScroll(story._slideToY);
+    }
     if (current === 2 && t >= 20.90 && t < 21.05) { fitStoryCards(); lockHeight(); }
     if (current === 2 && t >= 20.90 && state[2] !== 'settled') stampCard(t, 20.90);
     if (t >= 22.50 && current === 2 && state[2] !== 'settled') settleBeat(2);
@@ -1084,6 +1113,8 @@
   function startAutoplay() {
     if (!autoplay || reduce) return;
     autoplayLive = true;
+    deskScrollY = null;
+    scrollSnapped = [false, false, false];
     clock0 = performance.now();
     window.__sgWalkT = function () { return (performance.now() - clock0) / 1000; };
     lastPulse = -1;
@@ -1212,13 +1243,18 @@
   function playManual(i) {
     if (reduce) { settleBeat(i); return; }
     if (played[i]) { settleBeat(i); return; }
-    if (i === 0) story.classList.remove('is-arrived');
+    if (i === 0) {
+      story.classList.remove('is-arrived');
+      hideMarks();
+    }
     state[i] = 'playing';
     manualStep = i;
     manualClock0 = performance.now();
     if (i === 0) {
-      story.classList.remove('is-arrived', 'is-how', 'is-how-settled');
+      story.classList.remove('is-arrived', 'is-how-settled', 'is-blink', 'is-refresh', 'is-flash');
+      story.classList.add('is-how');
       lastPulse = -1;
+      paintHow(5.2);
     }
     if (i === 2) {
       story.classList.add('is-building');
@@ -1234,7 +1270,7 @@
     if (manualStep < 0) return;
     var t = (now - manualClock0) / 1000;
     if (manualStep === 0) {
-      var mt = t + 2.8;
+      var mt = t + 5.2;
       if (mt < 10.95) paintHow(mt);
       story.classList.toggle('is-blink', (mt >= 5.2 && mt < 5.48) || (mt >= 5.58 && mt < 5.86));
       story.classList.toggle('is-refresh', mt >= 6.90 && mt < 7.20);
@@ -1297,7 +1333,8 @@
       applyBeatChrome(i);
     }
     if (i === 0 && !played[0] && !reduce) {
-      story.classList.remove('is-how', 'is-how-settled', 'is-how-pulse', 'is-blink', 'is-refresh', 'is-arrived');
+      hideMarks();
+      story.classList.remove('is-how-pulse', 'is-blink', 'is-refresh', 'is-arrived');
     } else if (i !== 0 && !played[0]) {
       story.classList.add('is-how', 'is-how-settled', 'is-arrived');
     }
