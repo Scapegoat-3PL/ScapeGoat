@@ -153,9 +153,9 @@
 
   // Progress windows across the pinned track (t = 0..1).
   var T = {
-    pillShakeA: 0.03,
-    pillShakeB: 0.10,
-    arrive: 0.10,
+    pillShakeA: 0.02,
+    pillShakeB: 0.11,
+    arrive: 0.11,
     dropEnd: 0.155,
     flashEnd: 0.175,
     leadA: 0.158,
@@ -167,30 +167,30 @@
     wobbleB: 0.246,
     ch1End: 0.26,
     pressA: 0.280,
-    pressB: 0.312,
-    openA: 0.280,
-    openB: 0.350,
-    call1: 0.350,
-    call2: 0.4175,
-    call3: 0.485,
-    call4: 0.5525,
-    callsEnd: 0.620,
-    quotePulseA: 0.620,
-    quotePulseB: 0.655,
+    pressB: 0.328,
+    openA: 0.28,
+    openB: 0.36,
+    call1: 0.360,
+    call2: 0.4275,
+    call3: 0.495,
+    call4: 0.5625,
+    callsEnd: 0.630,
+    quotePulseA: 0.630,
+    quotePulseB: 0.710,
     ch2End: 0.70,
     quoteTap: 0.720,
     quotePressEnd: 0.748,
-    recedeA: 0.720,
-    recedeB: 0.800,
+    recedeA: 0.72,
+    recedeB: 0.82,
     stampA: 0.742,
-    stampB: 0.800,
+    stampB: 0.82,
     ch3End: 0.88,
     floatEnd: 0.96
   };
   var STEP_P = [T.ch1End, T.ch2End, T.ch3End];
   var CALL_SPAN = 0.0675;
-  var CHASE_FWD = 0.00026;
-  var CHASE_REV = 0.00052;
+  var CHASE_FWD = 0.000095;
+  var CHASE_REV = 0.00032;
   var WHEEL_IDLE_MS = 220;
 
   story.classList.add('is-live');
@@ -345,19 +345,22 @@
     [leadCallout, revCallout].forEach(function (el) {
       if (!el) return;
       el.classList.remove('is-on', 'is-pop');
-      el.style.opacity = '';
+      el.style.opacity = '0';
+      el.style.visibility = 'hidden';
       el.style.transform = '';
     });
+    if (revCallout) revCallout.textContent = '';
     if (leadShift) leadShift.style.transform = '';
     [leadArrow, revArrow].forEach(function (el) {
       if (!el) return;
       el.classList.remove('is-on', 'is-draw', 'is-nudge');
-      el.style.opacity = '';
+      el.style.opacity = '0';
+      el.style.visibility = 'hidden';
       el.style.transform = '';
       el.querySelectorAll('path').forEach(function (path) {
         path.style.strokeDasharray = '';
         path.style.strokeDashoffset = '';
-        path.style.opacity = '';
+        path.style.opacity = '0';
       });
     });
   }
@@ -774,15 +777,15 @@
     beats[to].classList.add('is-entering');
     beats[to].classList.remove('is-leaving');
     if (recede) {
-      beats[from].style.opacity = (1 - 0.72 * e).toFixed(3);
-      beats[from].style.transform = 'scale(' + (1 - 0.06 * e).toFixed(3) + ') translateY(' + (10 * e).toFixed(2) + 'px)';
+      beats[from].style.opacity = (1 - 0.78 * e).toFixed(3);
+      beats[from].style.transform = 'scale(' + (1 - 0.08 * e).toFixed(3) + ') translateY(' + (10 * e).toFixed(2) + 'px)';
       beats[to].style.opacity = e.toFixed(3);
-      beats[to].style.transform = 'scale(' + (0.92 + 0.08 * e).toFixed(3) + ') translateY(' + (22 * (1 - e)).toFixed(2) + 'px)';
+      beats[to].style.transform = 'scale(' + (1.05 - 0.05 * e).toFixed(3) + ') translateY(' + (18 * (1 - e)).toFixed(2) + 'px)';
     } else {
-      beats[from].style.opacity = (1 - 0.55 * e).toFixed(3);
-      beats[from].style.transform = 'scale(' + (1 - 0.04 * e).toFixed(3) + ')';
+      beats[from].style.opacity = (1 - 0.62 * e).toFixed(3);
+      beats[from].style.transform = 'scale(' + (1 - 0.05 * e).toFixed(3) + ')';
       beats[to].style.opacity = e.toFixed(3);
-      beats[to].style.transform = 'scale(' + (0.78 + 0.22 * e).toFixed(3) + ') translateY(' + (28 * (1 - e)).toFixed(2) + 'px)';
+      beats[to].style.transform = 'scale(' + (0.72 + 0.28 * e).toFixed(3) + ') translateY(' + (36 * (1 - e)).toFixed(2) + 'px)';
     }
     beats[from].style.boxShadow = 'none';
     beats[to].style.boxShadow = 'none';
@@ -842,12 +845,12 @@
       return;
     }
     var k = (t - T.pillShakeA) / (T.pillShakeB - T.pillShakeA);
-    var wob = Math.sin(k * Math.PI * 6) * (1 - 0.25 * k);
-    var glow = 0.4 + 0.6 * Math.abs(Math.sin(k * Math.PI * 3));
+    var wob = Math.sin(k * Math.PI * 6) * (1 - 0.18 * k);
+    var glow = 0.55 + 0.45 * Math.abs(Math.sin(k * Math.PI * 3));
     var base = pill.classList.contains('is-active') ? 'translate(2px, 2px) ' : '';
-    pill.style.transform = base + 'rotate(' + (wob * 2.6).toFixed(2) + 'deg) translateX(' + (wob * 3.2).toFixed(2) + 'px)';
-    pill.style.borderColor = '#EA580C';
-    pill.style.boxShadow = '0 0 0 ' + (2 + 4 * glow).toFixed(2) + 'px rgba(234,88,12,' + (0.28 + 0.22 * glow).toFixed(3) + '), 0 0 ' + (10 + 8 * glow).toFixed(1) + 'px rgba(234,88,12,' + (0.35 * glow).toFixed(3) + '), 3px 3px 0 #1A202C';
+    pill.style.transform = base + 'rotate(' + (wob * 3).toFixed(2) + 'deg) translateX(' + (wob * 6).toFixed(2) + 'px)';
+    pill.style.borderColor = '#FF4B01';
+    pill.style.boxShadow = '0 0 0 ' + (4 + 5 * glow).toFixed(2) + 'px rgba(255,75,1,' + (0.55 + 0.35 * glow).toFixed(3) + '), 0 0 ' + (14 + 10 * glow).toFixed(1) + 'px rgba(255,75,1,' + (0.55 * glow).toFixed(3) + '), 3px 3px 0 #1A202C';
   }
 
   function paintInboxScrub(t) {
@@ -919,9 +922,13 @@
       if (leadShift) leadShift.style.transform = '';
       return;
     }
-    if (leadCallout) leadCallout.classList.add('is-on');
+    if (leadCallout) {
+      leadCallout.classList.add('is-on');
+      leadCallout.style.visibility = 'visible';
+    }
     if (leadArrow) {
       leadArrow.classList.add('is-on');
+      leadArrow.style.visibility = 'visible';
       leadArrow.classList.toggle('is-draw', t < T.leadDrawn);
     }
     placeLeadMarks();
@@ -950,19 +957,29 @@
     }
   }
 
+  function hideRevMarks() {
+    if (revCallout) {
+      revCallout.classList.remove('is-on', 'is-pop');
+      revCallout.style.opacity = '0';
+      revCallout.style.visibility = 'hidden';
+      revCallout.style.transform = '';
+      revCallout.textContent = '';
+    }
+    if (revArrow) {
+      revArrow.classList.remove('is-on', 'is-draw', 'is-nudge');
+      revArrow.style.opacity = '0';
+      revArrow.style.visibility = 'hidden';
+      revArrow.style.transform = '';
+      revArrow.querySelectorAll('path').forEach(function (path) {
+        path.style.opacity = '0';
+      });
+    }
+  }
+
   function paintCallsScrub(t, sliding) {
     var show = !sliding && current === 1 && t >= T.call1 && t < T.callsEnd;
     if (!show) {
-      if (revCallout) {
-        revCallout.classList.remove('is-on', 'is-pop');
-        revCallout.style.opacity = '';
-        revCallout.style.transform = '';
-      }
-      if (revArrow) {
-        revArrow.classList.remove('is-on', 'is-draw', 'is-nudge');
-        revArrow.style.opacity = '';
-        revArrow.style.transform = '';
-      }
+      hideRevMarks();
       return;
     }
     var starts = [T.call1, T.call2, T.call3, T.call4];
@@ -975,27 +992,39 @@
     var fadeEnd = a + CALL_SPAN;
     var key = REV[active][0];
     var label = REV[active][1];
-    if (revCallout) {
-      revCallout.textContent = label;
-      revCallout.classList.add('is-on');
+    var draw = easeInOut(clamp((t - (a + 0.006)) / 0.028, 0, 1));
+    var h1k = clamp((t - (a + 0.032)) / 0.008, 0, 1);
+    var h2k = clamp((t - (a + 0.038)) / 0.008, 0, 1);
+    if (draw <= 0) {
+      hideRevMarks();
+      return;
     }
     if (revArrow) {
       revArrow.classList.add('is-on');
+      revArrow.style.visibility = 'visible';
       revArrow.classList.toggle('is-draw', t < fadeEnd - 0.004);
     }
     placeRevMarks(key, label);
     var op = 1;
     if (t >= holdEnd && t < fadeEnd) op = 1 - (t - holdEnd) / (fadeEnd - holdEnd);
     if (active === 3 && t >= holdEnd) op = 1;
-    if (revCallout) revCallout.style.opacity = op.toFixed(3);
-    if (revArrow) revArrow.style.opacity = op.toFixed(3);
     var lp = easeOut(clamp((t - a) / 0.012, 0, 1));
+    var labelOp = op * clamp(draw / 0.18, 0, 1);
     if (revCallout) {
-      revCallout.style.transform = 'rotate(-2deg) scale(' + (0.82 + 0.18 * lp).toFixed(3) + ')';
+      if (labelOp <= 0.02) {
+        revCallout.classList.remove('is-on', 'is-pop');
+        revCallout.style.opacity = '0';
+        revCallout.style.visibility = 'hidden';
+        revCallout.textContent = '';
+      } else {
+        revCallout.textContent = label;
+        revCallout.classList.add('is-on');
+        revCallout.style.visibility = 'visible';
+        revCallout.style.opacity = labelOp.toFixed(3);
+        revCallout.style.transform = 'rotate(-2deg) scale(' + (0.82 + 0.18 * lp).toFixed(3) + ')';
+      }
     }
-    var draw = easeInOut(clamp((t - (a + 0.006)) / 0.028, 0, 1));
-    var h1k = clamp((t - (a + 0.032)) / 0.008, 0, 1);
-    var h2k = clamp((t - (a + 0.038)) / 0.008, 0, 1);
+    if (revArrow) revArrow.style.opacity = op.toFixed(3);
     paintArrow(revArrow, draw, h1k, h2k);
     if (draw >= 1 && h1k >= 1 && h2k >= 1) settleArrow(revArrow);
   }
@@ -1003,20 +1032,28 @@
   function paintQuoteScrub(t) {
     if (!quote) return;
     var qp = 0;
-    if (t >= T.quotePulseA && t < T.quoteTap) {
-      var span = Math.max(T.ch2End - T.quotePulseA, 0.001);
+    if (t >= T.quotePulseA && t < T.quotePulseB) {
+      var span = Math.max(T.quotePulseB - T.quotePulseA, 0.001);
       var local = clamp((t - T.quotePulseA) / span, 0, 1);
-      qp = 0.42 + 0.58 * Math.abs(Math.sin(local * Math.PI * 3));
-      if (t >= T.ch2End - 0.012) qp = Math.max(qp, 0.82);
+      qp = 0.55 + 0.45 * Math.abs(Math.sin(local * Math.PI * 4));
+      if (t >= T.ch2End - 0.012) qp = Math.max(qp, 0.88);
     }
     var tapK = clamp((t - T.quoteTap) / (T.quotePressEnd - T.quoteTap), 0, 1);
     var tapping = t >= T.quoteTap && t <= T.quotePressEnd;
     var press = tapping ? Math.sin(Math.PI * tapK) : 0;
     story.classList.toggle('is-press-quote', press > 0.02);
-    if (press > 0) quote.style.transform = 'scale(' + (1 - 0.05 * press).toFixed(4) + ')';
-    else quote.style.transform = qp > 0 ? 'scale(' + (1 + 0.035 * qp).toFixed(4) + ')' : '';
+    if (press > 0) {
+      quote.style.transform = 'scale(' + (1 - 0.06 * press).toFixed(4) + ')';
+      quote.style.filter = '';
+    } else if (qp > 0) {
+      quote.style.transform = 'scale(' + (1 + 0.06 * qp).toFixed(4) + ')';
+      quote.style.filter = 'brightness(' + (1 + 0.16 * qp).toFixed(3) + ')';
+    } else {
+      quote.style.transform = '';
+      quote.style.filter = '';
+    }
     quote.style.boxShadow = qp > 0
-      ? '0 0 0 ' + (3 + 6 * qp).toFixed(2) + 'px rgba(255,75,1,' + (0.5 * qp).toFixed(3) + '), 0 0 ' + (20 * qp).toFixed(1) + 'px rgba(255,75,1,' + (0.58 * qp).toFixed(3) + '), 4px 4px 0 #1A202C'
+      ? '0 0 0 ' + (5 + 8 * qp).toFixed(2) + 'px rgba(255,75,1,' + (0.72 * qp).toFixed(3) + '), 0 0 ' + (26 * qp).toFixed(1) + 'px rgba(255,75,1,' + (0.78 * qp).toFixed(3) + '), 4px 4px 0 #1A202C'
       : '';
     paintTap(quoteTap, tapK, tapping);
   }
@@ -1050,7 +1087,7 @@
       var dur = span / Math.max(bits.length + 0.4, 1);
       var k = easeOut(clamp((t - st) / dur, 0, 1));
       el.style.opacity = k.toFixed(3);
-      el.style.transform = k >= 1 ? 'none' : 'translateY(' + (16 * (1 - k)).toFixed(2) + 'px)';
+      el.style.transform = k >= 1 ? 'none' : 'translateY(' + (16 * (1 - k)).toFixed(2) + 'px) scale(' + (1.05 - 0.05 * k).toFixed(3) + ')';
       el.classList.toggle('is-in', k >= 1);
     });
   }
@@ -1068,6 +1105,7 @@
     if (quote) {
       quote.style.transform = '';
       quote.style.boxShadow = '';
+      quote.style.filter = '';
     }
     if (row) row.style.transform = '';
     if (pills[0]) {
@@ -1091,23 +1129,26 @@
     if (quote) {
       quote.style.transform = '';
       quote.style.boxShadow = '';
+      quote.style.filter = '';
     }
     if (step === 0) {
       story.classList.remove('is-building');
       clearCardBits();
       if (leadCallout) {
         leadCallout.classList.add('is-on');
+        leadCallout.style.visibility = 'visible';
         leadCallout.style.opacity = '1';
         leadCallout.style.transform = leadLabelTransform(1);
       }
       if (leadArrow) {
         leadArrow.classList.add('is-on');
+        leadArrow.style.visibility = 'visible';
+        leadArrow.style.opacity = '1';
         leadArrow.classList.remove('is-draw');
       }
       placeLeadMarks();
       settleArrow(leadArrow);
-      if (revCallout) revCallout.classList.remove('is-on');
-      if (revArrow) revArrow.classList.remove('is-on');
+      hideRevMarks();
     } else {
       hideMarks();
       if (step === 2) {
@@ -1178,7 +1219,7 @@
     story.classList.toggle('is-press-row', tapping);
     paintTap(rowTap, tapK, tapping);
     if (row && tapping) {
-      row.style.transform = 'scale(0.985)';
+      row.style.transform = 'scale(0.97)';
       row.style.background = '#FFD8C2';
     } else if (row && t >= T.dropEnd && t < T.pressA) {
       row.style.transform = '';
@@ -1195,6 +1236,7 @@
       story.classList.remove('is-press-quote');
       quote.style.transform = '';
       quote.style.boxShadow = '';
+      quote.style.filter = '';
       paintTap(quoteTap, 0, false);
     }
 
@@ -1286,7 +1328,7 @@
   function trackHeightPx() {
     var wide = (window.innerWidth || 0) >= 861;
     var tall = (window.innerHeight || 0) >= 600;
-    return wide && tall ? 6400 : 7200;
+    return wide && tall ? 9600 : 12000;
   }
 
   function pauseLatch() {
@@ -1465,11 +1507,12 @@
 
   function paintQuoteHold() {
     if (reduce || !quote) return;
-    if (Math.abs(displayT - T.ch2End) > 0.012) return;
-    if (displayT < T.callsEnd || displayT >= T.quoteTap) return;
+    if (displayT < T.quotePulseA || displayT > T.quotePulseB) return;
+    if (displayT >= T.quoteTap) return;
     var qp = 0.55 + 0.45 * Math.abs(Math.sin(performance.now() / 180));
-    quote.style.transform = 'scale(' + (1 + 0.035 * qp).toFixed(4) + ')';
-    quote.style.boxShadow = '0 0 0 ' + (3 + 6 * qp).toFixed(2) + 'px rgba(255,75,1,' + (0.5 * qp).toFixed(3) + '), 0 0 ' + (20 * qp).toFixed(1) + 'px rgba(255,75,1,' + (0.58 * qp).toFixed(3) + '), 4px 4px 0 #1A202C';
+    quote.style.transform = 'scale(' + (1 + 0.06 * qp).toFixed(4) + ')';
+    quote.style.filter = 'brightness(' + (1 + 0.16 * qp).toFixed(3) + ')';
+    quote.style.boxShadow = '0 0 0 ' + (5 + 8 * qp).toFixed(2) + 'px rgba(255,75,1,' + (0.72 * qp).toFixed(3) + '), 0 0 ' + (26 * qp).toFixed(1) + 'px rgba(255,75,1,' + (0.78 * qp).toFixed(3) + '), 4px 4px 0 #1A202C';
   }
 
   function chaseDisplay(now) {

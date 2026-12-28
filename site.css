@@ -411,8 +411,8 @@ html.sg-story-page { scroll-snap-type: none; }
   box-shadow: inset 0 3px 0 rgba(255,75,1,0.85), inset 0 -3px 0 rgba(255,75,1,0.85), 3px 3px 0 var(--ink);
 }
 .sg-pill.is-shake {
-  border-color: #EA580C;
-  box-shadow: 0 0 0 3px rgba(234,88,12,0.38), 0 0 14px rgba(234,88,12,0.42), 3px 3px 0 var(--ink);
+  border-color: #FF4B01;
+  box-shadow: 0 0 0 5px rgba(255,75,1,0.72), 0 0 18px rgba(255,75,1,0.7), 3px 3px 0 var(--ink);
 }
 
 .sg-pills { display: flex; gap: 8px; }
@@ -489,6 +489,7 @@ html.sg-story-page, html.sg-story-page body { overflow-x: clip; }
 .sg-arrow__line, .sg-arrow__head { fill: none; stroke: #FF4B01; stroke-width: 4.8; stroke-linecap: round; stroke-linejoin: round; }
 .sg-arrow__head { opacity: 0; }
 .sg-arrow.is-on, .sg-callout.is-on { opacity: 1; visibility: visible; }
+.sg-callout--rev:not(.is-on) { opacity: 0; visibility: hidden; }
 .sg-arrow.is-on:not(.is-draw) .sg-arrow__head { opacity: 1; }
 @keyframes sgCallPop { from { opacity: 0; transform: rotate(-2deg) scale(0.82); } to { opacity: 1; transform: rotate(-2deg) scale(1); } }
 .sg-tap {
@@ -548,7 +549,7 @@ button.sg-mail { width: 100%; margin: 0; border-top: 0; border-right: 0; border-
 .sg-story.is-arrived .sg-inbox__count, .sg-story.is-arrived .sg-badge { animation: sgBadgePop 0.37s ease-out both; }
 .sg-story.is-blink .sg-inbox { animation: sgInboxBlink 0.28s ease 2; }
 .sg-story.is-refresh .sg-inbox__refresh { color: var(--orange); animation: sgSpin 0.3s ease-in-out; }
-.sg-story.is-press-row .sg-mail--new { transform: scale(0.985); background: #FFD8C2; }
+.sg-story.is-press-row .sg-mail--new { transform: scale(0.97); background: #FFD8C2; }
 @keyframes sgDropIn { 0% { transform: translateY(-28px); opacity: 0; } 62% { transform: translateY(3px); opacity: 1; } 100% { transform: none; opacity: 1; } }
 @keyframes sgWarmFlash { 0%, 35% { background: #FFECE0; } 100% { background: var(--tint); } }
 @keyframes sgBadgePop { 0% { transform: scale(0.55); opacity: 0; } 45% { transform: scale(1.2); opacity: 1; } 75% { transform: scale(0.96); } 100% { transform: scale(1); opacity: 1; } }
@@ -591,7 +592,7 @@ button.sg-mail { width: 100%; margin: 0; border-top: 0; border-right: 0; border-
 .sg-act { display: flex; align-items: center; justify-content: center; text-align: center; font: 700 13px/1.2 Arial, Helvetica, sans-serif; text-transform: uppercase; padding: 12px 6px; }
 .sg-act--quote { background: var(--orange); color: var(--white); border: 2px solid var(--ink); cursor: pointer; box-shadow: 4px 4px 0 var(--ink); }
 .sg-act--quote.is-pulse { animation: sgQuotePulse 0.32s ease-in-out 1; }
-.sg-story.is-press-quote .sg-act--quote { transform: scale(0.96); }
+.sg-story.is-press-quote .sg-act--quote { transform: scale(0.94); }
 .sg-act--pass { background: var(--white); color: var(--orange); border: 2px solid var(--orange); cursor: pointer; }
 @keyframes sgQuotePulse {
   0%, 100% { transform: scale(1); box-shadow: 4px 4px 0 var(--ink); }
@@ -644,7 +645,7 @@ button.sg-mail { width: 100%; margin: 0; border-top: 0; border-right: 0; border-
 .sg-story.is-stamp .sg-sec.sg-desk { animation-delay: 0.72s; }
 .sg-story.is-stamp .sg-guard { animation-delay: 0.96s; }
 .sg-story.is-stamp .sg-card__cta { animation-delay: 1.2s; }
-@keyframes sgStamp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes sgStamp { from { opacity: 0; transform: translateY(16px) scale(1.05); } to { opacity: 1; transform: none; } }
 
 .sg-payoff { padding: 48px 0 28px; }
 .sg-payoff__inner { max-width: 760px; }
