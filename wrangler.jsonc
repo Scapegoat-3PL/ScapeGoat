@@ -1,0 +1,26 @@
+{
+  "name": "scapegoatquoteeditor",
+  "compatibility_date": "2026-11-18",
+  "main": "./quote-editor/worker/site-router.mjs",
+  "vars": {
+    "EDITOR_ORIGIN": "https://rates.scapegoat3plwarehouserates.com",
+    "ENABLE_FINALIZATION": "false",
+    "EDITOR_COMPAT_ORIGINS": "https://scapegoatquoteeditor.sean-0a8.workers.dev"
+  },
+  "assets": {
+    "directory": "./quote-editor/site",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/api/*",
+      "/health"
+    ]
+  },
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "rates.scapegoat3plwarehouserates.com",
+      "custom_domain": true
+    }
+  ]
+}
