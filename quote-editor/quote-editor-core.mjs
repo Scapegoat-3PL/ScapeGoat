@@ -14,6 +14,8 @@ export function changeRate(source,section,id,rate){
  validate(source,section);const d=copy(source),row=d.current_payload[section].find(r=>r.field_name===id);
  if(!row)throw Error("Unknown rate line");
  row.cost=amount(rate,isCubic(id)?4:2);d.manual_overrides[section+":"+id]={cost:row.cost};
+ if((d.baseline_payload?.pricing_review_required_lines||[]).some(r=>r.section===section&&r.field_name===id))row.assumption="Rate confirmed by warehouse.";
+
  if(id==="storage_cuft_base"){const lt=d.current_payload[section].find(r=>r.field_name==="storage_cuft_longterm");if(lt&&!d.manual_overrides[section+":storage_cuft_longterm"])lt.cost=amount(row.cost*1.5,4);}
  const custom=d.custom_items.find(x=>x.id===id);if(custom)custom.cost=row.cost;
  return dirty(d);
@@ -133,7 +135,7 @@ export function changeQuantity(source,section,id,quantity){
  return dirty(d);
 }
 export function pricingIssues(d){
- const issues=[];if(d.reprice_requested)issues.push("Target RPP requires N3 optimization before finalization");
+ const issues=[];for(const required of (d.baseline_payload?.pricing_review_required_lines||[])){const key=required.section+":"+required.field_name;const row=d.current_payload?.[required.section]?.find(r=>r.field_name===required.field_name);const manual=d.manual_overrides?.[key];if(!manual||manual.cost===null||manual.cost===undefined||!Number.isFinite(Number(manual.cost))||Number(manual.cost)<0||!row||Number(row.cost)!==Number(manual.cost))issues.push("Confirm pricing for "+required.field_name+" in Edit Rate Card");}if(d.reprice_requested)issues.push("Target RPP requires N3 optimization before finalization");
  if(d.calculation_status==="target_not_achieved")issues.push("Target RPP is not achievable with the locked rates or N3 downside guardrail; adjust the target before finalizing");
  // Missing forecast quantities NEVER prevent a rate card from being
  // finalized. Those lines remain priced "As needed" and must not be assigned
